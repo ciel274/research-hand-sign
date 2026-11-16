@@ -1,4 +1,6 @@
 import asyncio
+from contextlib import asynccontextmanager
+from typing import Any, Optional
 
 # pyrefly: ignore [missing-import]
 import cv2
@@ -20,7 +22,15 @@ from PIL import Image, ImageDraw, ImageFont
 import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from learning.preprocess import normalize_hand_data, preprocess_all_raw_data, extract_hand_features
+from learning.preprocess import (
+    normalize_hand_data,
+    preprocess_all_raw_data,
+    extract_hand_features,
+    extract_sequence_frame_features,
+    clean_raw_csv_files,
+    DYNAMIC_HIRAGANA,
+    MOTION_WINDOW,
+)
 from learning.model import load_model
 from learning.train import train_model
 from learning.quantizer import PoseQuantizer
@@ -67,7 +77,7 @@ ROMAJI_TO_KANA = {
 }
 
 # グローバルな状態管理変数
-state = {
+state: dict[str, Any] = {
     "task_mode": "hiragana",     # "hiragana" または "words"
     "is_recording": False,
     "active_label": None,
@@ -85,10 +95,33 @@ state = {
     "confidence_threshold": 0.75, # スライダーで動的変更可能
     "camera_active": True,
     "video_source_active": False,
+    "uhand_enabled": False,
+    "uhand_ip": "192.168.4.1",
+    "uhand_port": 8888,
+    "uhand_mode": "sign",        # "sign" (認識した文字を送信) または "mirror" (手の曲げ角度をリアルタイム送信)
 }
 
+import socket
+_udp_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+_udp_sock.setblocking(False)
+
+
+def send_uhand_udp(cmd_str: str) -> bool:
+    """Wi-Fi (UDP) 経由で uHand へコマンド文字列を非同期送信する。"""
+    if not cmd_str:
+        return False
+    ip = str(state.get("uhand_ip") or "192.168.4.1").strip()
+    port = int(state.get("uhand_port") or 8888)
+    msg = cmd_str if cmd_str.endswith("\n") else (cmd_str + "\n")
+    try:
+        _udp_sock.sendto(msg.encode("utf-8"), (ip, port))
+        return True
+    except Exception as e:
+        print(f"uHand UDP送信エラー ({ip}:{port}): {e}")
+        return False
+
 # カスタム単語リストの読み込み
-CUSTOM_WORDS = {}
+CUSTOM_WORDS: dict[str, str] = {}
 if os.path.exists(CUSTOM_WORDS_FILE):
     try:
         with open(CUSTOM_WORDS_FILE, "r", encoding="utf-8") as f:
@@ -105,17 +138,22 @@ else:
 # カメラ＆MediaPipe制御用のクラス
 class CameraManager:
     def __init__(self):
-        self.cap = None
-        self.running = False
-        self.thread = None
-        self.latest_frame = None
-        self.mp_hands = mp.solutions.hands
-        self.mp_drawing = mp.solutions.drawing_utils
-        self.model = None
-        self.last_prediction = None
-        self.last_input_time = 0
-        self.stability_counter = 0
-        self.video_source = None
+        self.cap: Any = None
+        self.running: bool = False
+        self.thread: Optional[threading.Thread] = None
+        self.latest_frame: Optional[bytes] = None
+        self.mp_hands: Any = mp.solutions.hands
+        self.mp_drawing: Any = mp.solutions.drawing_utils
+        self.model: Any = None
+        self.last_prediction: Optional[str] = None
+        self.last_input_time: float = 0.0
+        self.last_dynamic_time: float = 0.0
+        self.last_uhand_mirror_time: float = 0.0
+        self.stability_counter: int = 0
+        self.video_source: Optional[str] = None
+        self.smoothed_coords: Optional[np.ndarray] = None
+        self.raw_history: list[tuple[np.ndarray, np.ndarray]] = []
+        self.pred_history: list[tuple[str, float, float]] = []
         self.load_inference_model()
 
     def load_inference_model(self):
@@ -171,7 +209,8 @@ class CameraManager:
         draw.rounded_rectangle([box_x, box_y, box_x + box_w, box_y + box_h], radius=10, fill=(12, 14, 20, 200))
         
         # 予測ラベル描画
-        draw.text((box_x + 15, box_y + 10), f"予測 ({mode[:4]}):", font=font_sub, fill=(200, 200, 200))
+        mode_jp = "指文字" if mode == "hiragana" else "単語"
+        draw.text((box_x + 15, box_y + 10), f"判定 ({mode_jp}):", font=font_sub, fill=(200, 200, 200))
         
         # 文字サイズが大きい単語への対応
         char_font = font_text if len(pred_char_jp) > 2 else font_char
@@ -179,14 +218,14 @@ class CameraManager:
         
         # 信頼度/ステータス描画
         has_hands = (pred_char != "--")
-        status_text = f"{confidence*100:.1f}%" if has_hands else "検出なし"
+        status_text = f"{confidence*100:.0f}%" if has_hands else "手なし"
         status_color = (16, 185, 129) if is_stable else (148, 163, 184)
         draw.text(
             (box_x + 100, box_y + 35), status_text, font=font_sub, fill=status_color
         )
         draw.text(
             (box_x + 100, box_y + 55),
-            "STABLE" if is_stable else "MOVING",
+            ("静止" if is_stable else "動作中") if has_hands else "--",
             font=font_sub,
             fill=status_color,
         )
@@ -307,7 +346,7 @@ class CameraManager:
                 else:
                     frame = cv2.cvtColor(cv2.flip(frame, 1), cv2.COLOR_BGR2RGB)
                 frame.flags.writeable = False
-                results = hands.process(frame)
+                results: Any = hands.process(frame)
                 frame.flags.writeable = True
                 frame = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
 
@@ -333,6 +372,15 @@ class CameraManager:
                             right_hand_data = temp_coords
                         elif label == "Left":
                             left_hand_data = temp_coords
+
+                # ひらがな(50音指文字)モードは片手(右手)で表現するため、
+                # 手首の回転や下向きポーズ(「な」「は」「の」「り」等)でMediaPipeがLeftと誤判定した場合に右手へ統合
+                if has_hands and state["task_mode"] == "hiragana":
+                    if all(v == 0.0 for v in right_hand_data) and any(v != 0.0 for v in left_hand_data):
+                        right_hand_data = left_hand_data
+                        left_hand_data = [0.0] * 63
+                    elif any(v != 0.0 for v in right_hand_data) and any(v != 0.0 for v in left_hand_data):
+                        left_hand_data = [0.0] * 63
 
                 # 126次元の生座標
                 current_raw_coords = np.array(right_hand_data + left_hand_data)
@@ -376,7 +424,7 @@ class CameraManager:
                         self.stability_counter = 0
                         is_stable = False
 
-                    if self.stability_counter >= state.get("stability_frames", 1):
+                    if self.stability_counter >= state.get("stability_frames", 2):
                         is_stable = True
                 else:
                     self.stability_counter = 0
@@ -384,20 +432,36 @@ class CameraManager:
 
                 state["is_stable"] = is_stable
 
-                # --- リアルタイム推論と多数決フィルター ---
-                if has_hands and self.model is not None:
-                    # 指先距離など20次元の補助特徴量を加えた 83次元 * 2 = 166次元 の特徴量を使用
-                    r_feats = extract_hand_features(np.array(right_hand_data))
-                    l_feats = extract_hand_features(np.array(left_hand_data))
-                    features = np.concatenate([r_feats, l_feats]).reshape(1, -1)
+                # --- 時系列ウィンドウ履歴の更新 ---
+                if not hasattr(self, "raw_history"):
+                    self.raw_history = []
+                if not hasattr(self, "last_dynamic_time"):
+                    self.last_dynamic_time = 0.0
+
+                if has_hands:
+                    r_arr = np.array(right_hand_data, dtype=float).reshape(21, 3)
+                    l_arr = np.array(left_hand_data, dtype=float).reshape(21, 3)
+                    self.raw_history.append((r_arr, l_arr))
+                    if len(self.raw_history) > MOTION_WINDOW:
+                        self.raw_history.pop(0)
+                else:
+                    self.raw_history = []
+
+                # --- リアルタイム推論と多数決フィルター（静止手話＋動き手話ハイブリッド対応） ---
+                if has_hands and self.model is not None and len(self.raw_history) > 0:
+                    r_win = np.array([item[0] for item in self.raw_history])
+                    l_win = np.array([item[1] for item in self.raw_history])
+                    # 手が静止している時は過去の移動残像を抑制し、動いている時は軌跡特徴量をフル活用する
+                    damp_motion = (velocity < max(threshold, 0.010))
+                    features = extract_sequence_frame_features(r_win, l_win, damp_motion=damp_motion).reshape(1, -1)
 
                     try:
                         probs = self.model.predict_proba(features)[0]
                         max_idx = np.argmax(probs)
-                        pred_class = self.model.classes_[max_idx]
+                        pred_class = str(self.model.classes_[max_idx])
                         confidence = float(probs[max_idx])
 
-                        # UI表示用のリアルタイム更新 (即座に反応)
+                        # UI表示用のリアルタイム更新
                         state["pred_class"] = pred_class
                         mode = state["task_mode"]
                         if mode == "hiragana":
@@ -410,30 +474,69 @@ class CameraManager:
                         # 履歴に追加
                         if not hasattr(self, "pred_history"):
                             self.pred_history = []
-                        self.pred_history.append((pred_class, confidence))
-                        if len(self.pred_history) > 5:
+                        self.pred_history.append((pred_class, confidence, velocity))
+                        if len(self.pred_history) > 6:
                             self.pred_history.pop(0)
 
-                        # スライダーと連動する各種しきい値の取得 (デフォルト値をより高速に応答する設定に変更)
-                        conf_threshold = state.get("confidence_threshold", 0.65)
-                        input_cooldown = state.get("input_cooldown", 0.20)
-                        req_frames = state.get("stability_frames", 1)
+                        conf_threshold = state.get("confidence_threshold", 0.75)
+                        input_cooldown = state.get("input_cooldown", 0.25)
+                        req_frames = max(1, int(state.get("stability_frames", 2)))
 
-                        # 直近の履歴から信頼度の高い予測値をフィルタリング
+                        # 直近の履歴から信頼度の高い予測値を集計
                         valid_preds = [p[0] for p in self.pred_history if p[1] >= conf_threshold]
-                        if len(valid_preds) >= req_frames:
+                        if valid_preds:
                             from collections import Counter
                             consensus_class, count = Counter(valid_preds).most_common(1)[0]
-                            
-                            # 新しい手話の形に切り替わった場合は即時反映（1フレーム応答）！
-                            # 同一文字が継続中の場合のみ cooldown 時間で連続追記を防止
-                            is_new_sign = (consensus_class != self.last_prediction)
-                            if is_new_sign or (current_time - self.last_input_time) > input_cooldown:
-                                state["text_buffer"] += f" {pred_class_jp}" if mode == "words" else pred_class_jp
-                                self.last_prediction = consensus_class
-                                self.last_input_time = current_time
+                            is_dynamic_sign = (mode == "words") or (consensus_class in DYNAMIC_HIRAGANA)
+
+                            if mode == "hiragana":
+                                consensus_jp = ROMAJI_TO_KANA.get(consensus_class, consensus_class)
+                            else:
+                                consensus_jp = CUSTOM_WORDS.get(consensus_class, consensus_class)
+
+                            # 1. 動きがある手話（の・り・ん・も・を、または単語モード）の検知条件:
+                            #    動作中（移動量がある状態）でも履歴内で連続一致すれば即座に確定
+                            # 2. 静止手話（て・き・な等）の検知条件:
+                            #    移動中の誤検知を防ぐため、手が静止(is_stable=True)し、かつ直前の動的サイン終了直後でないことを要求
+                            can_commit = False
+                            if is_dynamic_sign:
+                                recent_max_vel = max(p[2] for p in self.pred_history[-min(4, len(self.pred_history)):])
+                                if count >= req_frames and recent_max_vel >= threshold * 0.6:
+                                    can_commit = True
+                            else:
+                                post_dynamic_ready = (current_time - self.last_dynamic_time) > 0.65
+                                if is_stable and count >= req_frames and post_dynamic_ready:
+                                    can_commit = True
+
+                            if can_commit:
+                                is_new_sign = (consensus_class != self.last_prediction)
+                                cooldown_wait = max(input_cooldown, 0.60) if is_dynamic_sign else input_cooldown
+                                if is_new_sign or (current_time - self.last_input_time) > cooldown_wait:
+                                    state["text_buffer"] += f" {consensus_jp}" if mode == "words" else consensus_jp
+                                    self.last_prediction = consensus_class
+                                    self.last_input_time = current_time
+                                    if is_dynamic_sign:
+                                        self.last_dynamic_time = current_time
+                                    if state.get("uhand_enabled") and state.get("uhand_mode") == "sign":
+                                        send_uhand_udp(consensus_class)
                     except Exception as e:
                         print(f"推論エラー: {e}")
+
+                # --- uHand ミラーリングモード (カメラの手の指角度をリアルタイム送信) ---
+                if has_hands and state.get("uhand_enabled") and state.get("uhand_mode") == "mirror":
+                    if (current_time - getattr(self, "last_uhand_mirror_time", 0.0)) >= 0.08:
+                        self.last_uhand_mirror_time = current_time
+                        try:
+                            from viewer.bridge_vla import compute_finger_flexion_angles
+                            active_hand = np.array(right_hand_data if any(v != 0.0 for v in right_hand_data) else left_hand_data).reshape(21, 3)
+                            ang = compute_finger_flexion_angles(active_hand)
+                            bends = [
+                                int(np.clip(round(ang[k] / 120.0 * 100.0), 0, 100))
+                                for k in ("thumb", "index", "middle", "ring", "pinky")
+                            ]
+                            send_uhand_udp(f"{bends[0]},{bends[1]},{bends[2]},{bends[3]},{bends[4]},90")
+                        except Exception:
+                            pass
                 elif not has_hands:
                     if hasattr(self, "pred_history"):
                         self.pred_history = []
@@ -442,8 +545,8 @@ class CameraManager:
                     state["confidence"] = 0.0
 
 
-                # --- 録画中のデータ保存 ---
-                if state["is_recording"] and state["current_file_path"]:
+                # --- 録画中のデータ保存 (手が検出されているフレームのみ記録し、空フレーム混入を防止) ---
+                if state["is_recording"] and state["current_file_path"] and has_hands:
                     try:
                         with open(state["current_file_path"], "a") as f:
                             row = [time.time()] + right_hand_data + left_hand_data
@@ -455,7 +558,7 @@ class CameraManager:
                 frame = self._draw_overlay(frame)
 
                 # JPEG圧縮率を70%に指定してストリーミングデータ量を75%削減（超軽快な動作を実現）
-                _, jpeg = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
+                _, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 70])
                 self.latest_frame = jpeg.tobytes()
                 time.sleep(0.03)
 
@@ -463,14 +566,14 @@ class CameraManager:
 camera = CameraManager()
 
 
-@app.on_event("startup")
-def startup_event():
+@asynccontextmanager
+async def _lifespan( _app: FastAPI):
     camera.start()
-
-
-@app.on_event("shutdown")
-def shutdown_event():
+    yield
     camera.stop()
+
+
+app.router.lifespan_context = _lifespan
 
 
 # --- WEBルート ---
@@ -665,13 +768,27 @@ def record_start(label: str):
 
 @app.post("/api/record/stop")
 def record_stop():
-    print(
-        f"録画停止: {os.path.basename(state['current_file_path']) if state['current_file_path'] else 'None'}"
-    )
+    file_path = state.get("current_file_path")
     state["is_recording"] = False
-    state["last_recorded_file"] = state["current_file_path"]
     state["active_label"] = None
     state["current_file_path"] = None
+
+    if file_path and os.path.exists(file_path):
+        try:
+            df = pd.read_csv(file_path)
+            if len(df) == 0:
+                os.remove(file_path)
+                print(f"録画キャンセル (手未検出): {os.path.basename(file_path)}")
+                return {
+                    "status": "empty",
+                    "message": "手が検出されなかったため保存しませんでした。",
+                }
+            state["last_recorded_file"] = file_path
+            print(f"録画停止: {os.path.basename(file_path)} ({len(df)} フレーム)")
+            return {"status": "stopped", "frames": len(df), "file": os.path.basename(file_path)}
+        except Exception as e:
+            print(f"録画停止チェックエラー: {e}")
+
     return {"status": "stopped"}
 
 
@@ -773,7 +890,7 @@ async def upload_video(file: UploadFile = File(...)):
     os.makedirs(temp_dir, exist_ok=True)
     
     # ファイル名から拡張子を維持しつつ安全に保存
-    ext = os.path.splitext(file.filename)[1]
+    ext = os.path.splitext(file.filename or "")[1]
     temp_path = os.path.join(temp_dir, f"test_signer{ext}")
     
     with open(temp_path, "wb") as buffer:
@@ -815,6 +932,26 @@ def backspace_text():
 
 # --- 6. 機械学習 & VLA API ---
 
+@app.post("/api/clean_raw_data")
+def run_clean_raw_data():
+    mode = state["task_mode"]
+    target_raw_dir = RAW_HIRAGANA_DIR if mode == "hiragana" else RAW_WORDS_DIR
+    try:
+        stats = clean_raw_csv_files(raw_dir=target_raw_dir, mode=mode)
+        return {
+            "status": "success",
+            "message": (
+                f"[{mode.upper()}] データの整理が完了しました！\n"
+                f"・未検出の空ファイル削除: {stats['removed_files']} 件\n"
+                f"・動きが無い待機/ブレフレーム削除: {stats['trimmed_frames']} フレーム "
+                f"({stats['total_before']} ➔ {stats['total_after']} フレーム)"
+            ),
+            "stats": stats,
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"データ整理エラー: {e}"}
+
+
 @app.post("/api/preprocess")
 def run_preprocess():
     mode = state["task_mode"]
@@ -829,16 +966,62 @@ def run_preprocess():
         }
 
     try:
+        clean_stats = clean_raw_csv_files(raw_dir=target_raw_dir, mode=mode)
         preprocess_all_raw_data(
             raw_dir=target_raw_dir,
             output_csv=output_csv,
         )
         return {
             "status": "success",
-            "message": f"[{mode.upper()}] 一括前処理（データの正規化と統合）が完了しました！",
+            "message": (
+                f"[{mode.upper()}] 一括前処理（無動作フレームの整理・幾何正規化・時系列特徴抽出）が完了しました！\n"
+                f"（整理前 {clean_stats['total_before']} ➔ 有効 {clean_stats['total_after']} フレーム）"
+            ),
         }
     except Exception as e:
         return {"status": "error", "message": f"前処理エラー: {e}"}
+
+
+@app.post("/api/update_model")
+def run_update_model():
+    """
+    1クリックで「無動作フレーム整理 ➔ 前処理 ➔ SVM学習 ➔ 推論モデル再ロード」までを一括実行します。
+    """
+    mode = state["task_mode"]
+    target_raw_dir = RAW_HIRAGANA_DIR if mode == "hiragana" else RAW_WORDS_DIR
+    output_csv = os.path.join(PROCESSED_DATA_DIR, f"dataset_{mode}.csv")
+    model_output_dir = os.path.join(BASE_DIR, "src", "learning", "weights")
+    mode_name = "五十音" if mode == "hiragana" else "単語"
+
+    if not glob.glob(os.path.join(target_raw_dir, "sign_language_*.csv")):
+        return {
+            "status": "error",
+            "message": f"{mode_name}の録画データがまだありません。先に録画を行ってください。",
+        }
+
+    try:
+        clean_stats = clean_raw_csv_files(raw_dir=target_raw_dir, mode=mode)
+        preprocess_all_raw_data(raw_dir=target_raw_dir, output_csv=output_csv)
+        train_model(
+            dataset_path=output_csv,
+            model_output_dir=model_output_dir,
+            model_type="svm",
+        )
+        default_model_path = os.path.join(model_output_dir, "hand_sign_model_svm.joblib")
+        target_model_path = MODEL_PATH_HIRAGANA if mode == "hiragana" else MODEL_PATH_WORDS
+        if os.path.exists(default_model_path):
+            if os.path.exists(target_model_path):
+                os.remove(target_model_path)
+            os.rename(default_model_path, target_model_path)
+        camera.load_inference_model()
+        return {
+            "status": "success",
+            "message": (
+                f"{mode_name}モデルを更新しました（有効 {clean_stats['total_after']} フレーム / 不要 {clean_stats['trimmed_frames']} フレーム削除）。"
+            ),
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"モデル更新エラー: {e}"}
 
 
 @app.post("/api/train")
@@ -906,8 +1089,8 @@ def run_vla_quantize(n_clusters: int = 64):
         
     try:
         df = pd.read_csv(dataset_path)
-        feature_cols = [col for col in df.columns if col not in ['timestamp', 'label']]
-        X = df[feature_cols].values
+        joint_cols = [col for col in df.columns if col.startswith("R_joint_") or col.startswith("L_joint_")]
+        X = df[joint_cols].values
         
         actual_clusters = min(n_clusters, len(X))
         
@@ -984,8 +1167,8 @@ def get_vla_stats(n_clusters: int = 64):
     if has_quantizer and has_dataset:
         try:
             df = pd.read_csv(dataset_path)
-            feature_cols = [col for col in df.columns if col not in ['timestamp', 'label']]
-            X = df[feature_cols].values
+            joint_cols = [col for col in df.columns if col.startswith("R_joint_") or col.startswith("L_joint_")]
+            X = df[joint_cols].values
             num_frames = len(X)
             
             quantizer = PoseQuantizer()
@@ -1007,12 +1190,98 @@ def get_vla_stats(n_clusters: int = 64):
             
 
 class LaunchViewerPayload(BaseModel):
-    path: str = None
+    path: Optional[str] = None
+
+
+class VLAGeneratePayload(BaseModel):
+    prompt: str = "あ"
+    n_clusters: int = 64
+    send_to_uhand: bool = False
+
+
+@app.post("/api/vla/train")
+def run_vla_train_api(n_clusters: int = 64):
+    mode = state["task_mode"]
+    try:
+        from learning.vla_train_colab import train_vla_model
+        export_vla_datasets(n_clusters=n_clusters, mode=mode)
+        res = train_vla_model(n_clusters=n_clusters, mode=mode, epochs=25)
+        return {
+            "status": "success",
+            "message": (
+                f"VLA生成モデルの学習が完了しました！ (K={n_clusters}, {res['num_episodes']}件)\n"
+                f"最終Loss: {res['final_loss']:.4f} / ポーズ一致率: {res['final_accuracy']*100:.1f}%"
+            ),
+            "result": res,
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"VLA学習エラー: {e}"}
+
+
+@app.post("/api/vla/generate")
+def run_vla_generate_api(payload: VLAGeneratePayload):
+    try:
+        from learning.vla_train_colab import generate_vla_motion
+        gen = generate_vla_motion(payload.prompt, n_clusters=payload.n_clusters)
+        state["last_recorded_file"] = gen["generated_csv"]
+        sent = False
+        if payload.send_to_uhand or state.get("uhand_enabled"):
+            sent = send_uhand_udp(gen["uhand_command"])
+        return {
+            "status": "success",
+            "message": (
+                f"『{gen['kana_sequence']}』の手話モーションを生成しました ({gen['num_frames']} フレーム)\n"
+                f"生成トークン: {gen['token_preview']}\n"
+                f"uHand 指曲げ率(%): 親{gen['bends_percent'][0]} / 人{gen['bends_percent'][1]} / 中{gen['bends_percent'][2]} / 薬{gen['bends_percent'][3]} / 小{gen['bends_percent'][4]}"
+                + (f"\n➔ uHand へ '{gen['uhand_command']}' を送信しました" if sent else "")
+            ),
+            "generated_csv": gen["generated_csv"],
+            "uhand_command": gen["uhand_command"],
+            "token_preview": gen["token_preview"],
+            "bends_percent": gen["bends_percent"],
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"VLA生成エラー: {e}"}
+
+
+class UHandConfigPayload(BaseModel):
+    enabled: bool = False
+    ip: str = "192.168.4.1"
+    port: int = 8888
+    mode: str = "sign"
+
+
+class UHandSendPayload(BaseModel):
+    command: str
+
+
+@app.post("/api/uhand/config")
+def set_uhand_config(payload: UHandConfigPayload):
+    state["uhand_enabled"] = payload.enabled
+    state["uhand_ip"] = payload.ip.strip() or "192.168.4.1"
+    state["uhand_port"] = payload.port or 8888
+    state["uhand_mode"] = payload.mode if payload.mode in ("sign", "mirror") else "sign"
+    return {
+        "status": "success",
+        "enabled": state["uhand_enabled"],
+        "ip": state["uhand_ip"],
+        "port": state["uhand_port"],
+        "mode": state["uhand_mode"],
+    }
+
+
+@app.post("/api/uhand/send")
+def send_uhand_cmd_api(payload: UHandSendPayload):
+    ok = send_uhand_udp(payload.command)
+    return {
+        "status": "success" if ok else "error",
+        "message": f"uHand ({state['uhand_ip']}:{state['uhand_port']}) へ '{payload.command}' を送信しました" if ok else "送信に失敗しました",
+    }
 
 
 @app.post("/api/viewer/launch")
-def launch_3d_viewer(payload: LaunchViewerPayload = None):
-    target = payload.path if payload and payload.path else state.get("last_recorded_file")
+def launch_3d_viewer(payload: Optional[LaunchViewerPayload] = None):
+    target: Optional[str] = payload.path if payload and payload.path else state.get("last_recorded_file")
     if not target or not os.path.exists(target):
         # rawディレクトリ内の直近更新CSVをフォールバックとして探索
         csv_files = glob.glob(os.path.join(RAW_DATA_DIR, "**", "*.csv"), recursive=True)

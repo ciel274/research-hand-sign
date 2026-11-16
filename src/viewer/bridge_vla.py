@@ -12,13 +12,15 @@
    - CSV / JSON 形式での出力
 """
 import argparse
+import glob
 import json
 import os
 import sys
+import time
 import numpy as np
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from motion_data import actions_to_frames, default_quantizer_path, tokens_to_frames, parse_tokens, Motion
+from motion_data import actions_to_frames, default_quantizer_path, load_csv, tokens_to_frames, parse_tokens, Motion
 
 # uHandの標準的なサーボID割り当て (1:親指, 2:人差し指, 3:中指, 4:薬指, 5:小指, 6:手首回転)
 UHAND_SERVO_MAP = {
@@ -139,20 +141,320 @@ def preview_in_viewer(frames, title="VLA Generated Motion", fps=10.0):
     plt.show()
 
 
+def detect_uhand_ports():
+    """Mac / Linux で接続されている USB シリアルポート候補を返す。"""
+    patterns = [
+        "/dev/cu.usbserial*",
+        "/dev/cu.wchusbserial*",
+        "/dev/cu.usbmodem*",
+        "/dev/ttyUSB*",
+        "/dev/ttyACM*",
+    ]
+    ports = []
+    for p in patterns:
+        ports.extend(sorted(glob.glob(p)))
+    return ports
+
+
+def send_commands_to_uhand(commands, port=None, baudrate=115200, interval_sec=0.1):
+    """生成したコマンド列を USB シリアル経由で uHand 実機へ順番に送信する。"""
+    try:
+        import serial
+    except ImportError:
+        print("エラー: pyserial がインストールされていません。`pip install pyserial` を実行してください。")
+        return False
+
+    if not port:
+        candidates = detect_uhand_ports()
+        if not candidates:
+            print("エラー: USB接続された uHand (シリアルポート) が見つかりませんでした。")
+            return False
+        port = candidates[0]
+
+    print(f"uHand に接続中: {port} ({baudrate} bps) ...")
+    with serial.Serial(port, baudrate, timeout=1.0) as ser:
+        # Arduino リセット待ち
+        time.sleep(2.0)
+        for i, cmd in enumerate(commands):
+            line = cmd if cmd.endswith("\n") else (cmd + "\n")
+            ser.write(line.encode("utf-8"))
+            ser.flush()
+            print(f"  送信 [{i + 1}/{len(commands)}]: {cmd}")
+            time.sleep(interval_sec)
+    print("送信完了しました。")
+    return True
+
+
+def export_arduino_sketch(raw_dir="data/raw/hiragana", out_ino_path="arduino/uhand_receiver/uhand_receiver.ino"):
+    """Macで録画した全クラスのCSVから各指の曲げ率(0=伸び〜100=曲げ)を計算し、1つのArduino(.ino)ファイルを生成する。"""
+    os.makedirs(os.path.dirname(out_ino_path), exist_ok=True)
+    csv_files = sorted(glob.glob(os.path.join(raw_dir, "sign_language_*.csv")))
+
+    by_label = {}
+    for path in csv_files:
+        base = os.path.basename(path)
+        parts = base.replace("sign_language_", "").replace(".csv", "").split("_")
+        label = "_".join(parts[:-1]) if len(parts) > 1 and parts[-1].isdigit() else parts[0]
+        by_label.setdefault(label, []).append(path)
+
+    sign_entries = []
+    for label, paths in sorted(by_label.items()):
+        all_bends = []
+        for p in paths:
+            try:
+                motion = load_csv(p)
+                if len(motion.frames) == 0:
+                    continue
+                n = len(motion.frames)
+                mid_start = max(0, n // 4)
+                mid_end = max(mid_start + 1, (n * 3) // 4)
+                for frame in motion.frames[mid_start:mid_end]:
+                    hand = frame[0:21]
+                    if np.abs(hand).sum() < 1e-4:
+                        hand = frame[21:42]
+                    if np.abs(hand).sum() < 1e-4:
+                        continue
+                    ang = compute_finger_flexion_angles(hand)
+                    # 0度(伸び)=0%, 120度以上(握り)=100% に変換
+                    bends = [
+                        int(np.clip(round(ang["thumb"] / 120.0 * 100.0), 0, 100)),
+                        int(np.clip(round(ang["index"] / 120.0 * 100.0), 0, 100)),
+                        int(np.clip(round(ang["middle"] / 120.0 * 100.0), 0, 100)),
+                        int(np.clip(round(ang["ring"] / 120.0 * 100.0), 0, 100)),
+                        int(np.clip(round(ang["pinky"] / 120.0 * 100.0), 0, 100)),
+                    ]
+                    all_bends.append(bends)
+            except Exception:
+                continue
+        if all_bends:
+            med = np.median(np.array(all_bends), axis=0).astype(int).tolist()
+            sign_entries.append((label, med))
+
+    lines = [
+        "/*",
+        " * uHand UNO 手話再生 & シリアル制御プログラム (1ファイル完結版)",
+        " * Mac の MediaPipe で録画した全46文字の手話データから自動生成された Arduino スケッチです。",
+        " *",
+        " * 【Windows (Arduino IDE) での書き込み・実行手順】",
+        " * 1. Windows PC に uHand を USB ケーブルでつなぎ、uHand の電源スイッチを ON にします。",
+        " * 2. Arduino IDE でこのファイル (uhand_receiver.ino) を開きます。",
+        " * 3. メニュー「ツール」->「ボード」で「Arduino Uno」(または Nano) を選び、",
+        " *    「ポート」で uHand の COM ポートを選んで「書き込み (→)」ボタンを押します。",
+        " * 4. 右上の「シリアルモニタ」を開き、右下を「115200 baud」「NL (改行)」に設定します。",
+        " * 5. 上の入力欄に以下のように打って Enter を押すと uHand が手話を実演します:",
+        " *    - a, i, u, ka, te, no などローマ字を入力 -> その指文字の手話を再現",
+        " *    - a ri ga to u のようにスペース区切りで入力 -> 順番に連続で手話を再現",
+        " *    - demo と入力 -> 「あ・い・う・え・お」を順番に実演",
+        " *    - open と入力 -> パー (全指を開く)",
+        " *    - fist と入力 -> グー (全指を握る)",
+        " */",
+        "",
+        "#include <Servo.h>",
+        "",
+        "Servo servos[6];",
+        "",
+        "// Hiwonder uHand UNO 公式ピン配置",
+        "// Pin 7:親指, Pin 6:人差し指, Pin 5:中指, Pin 4:薬指, Pin 3:小指, Pin 2:手首",
+        "const uint8_t SERVO_PINS[6] = {7, 6, 5, 4, 3, 2};",
+        "",
+        "// 各指を「開いたとき(0%)」と「握ったとき(100%)」のサーボ角度 (0〜180度)",
+        "// ※uHand UNO 右手標準: 親指は 0度=開く / 180度=握る、人差し指〜小指は 180度=開く / 0度=握る",
+        "// もし特定の指が逆に動く場合は、下の OPEN_ANGLE と CLOSE_ANGLE の数字を入れ替えてください。",
+        "int OPEN_ANGLE[5]  = {15,  165, 165, 165, 165}; // 親指, 人差し指, 中指, 薬指, 小指 (開く)",
+        "int CLOSE_ANGLE[5] = {165, 15,  15,  15,  15};  // 親指, 人差し指, 中指, 薬指, 小指 (握る)",
+        "",
+        "struct SignPose {",
+        "  const char* label;",
+        "  uint8_t bend[5]; // 各指の曲げ率 0%(伸ばす) 〜 100%(握る): {親指, 人差し指, 中指, 薬指, 小指}",
+        "};",
+        "",
+        "// MediaPipe 録画データから計算した全46文字の指の曲げ率 (%)",
+        f"const int NUM_SIGNS = {len(sign_entries)};",
+        "const SignPose SIGN_TABLE[] = {",
+    ]
+    for label, bends in sign_entries:
+        b_str = ", ".join(f"{v:3d}" for v in bends)
+        lines.append(f'  {{"{label}", {{{b_str}}}}},')
+    lines += [
+        "};",
+        "",
+        "// 曲げ率(0〜100%)からサーボ角度(0〜180度)へ変換",
+        "int bendToAngle(int fingerIdx, int bendPercent) {",
+        "  bendPercent = constrain(bendPercent, 0, 100);",
+        "  return map(bendPercent, 0, 100, OPEN_ANGLE[fingerIdx], CLOSE_ANGLE[fingerIdx]);",
+        "}",
+        "",
+        "void setFingerBends(uint8_t b0, uint8_t b1, uint8_t b2, uint8_t b3, uint8_t b4, int wristAngle = 90) {",
+        "  uint8_t bends[5] = {b0, b1, b2, b3, b4};",
+        "  for (int i = 0; i < 5; i++) {",
+        "    servos[i].write(constrain(bendToAngle(i, bends[i]), 0, 180));",
+        "  }",
+        "  servos[5].write(constrain(wristAngle, 0, 180));",
+        "}",
+        "",
+        "// 動きがある指文字 (の・り・ん・も・を) かどうか判定",
+        "bool isDynamicSign(const String &cmd) {",
+        "  return cmd.equalsIgnoreCase(\"no\") || cmd.equalsIgnoreCase(\"ri\") ||",
+        "         cmd.equalsIgnoreCase(\"nn\") || cmd.equalsIgnoreCase(\"mo\") ||",
+        "         cmd.equalsIgnoreCase(\"wo\");",
+        "}",
+        "",
+        "bool playSignByLabel(const String &cmd) {",
+        "  for (int i = 0; i < NUM_SIGNS; i++) {",
+        "    if (cmd.equalsIgnoreCase(SIGN_TABLE[i].label)) {",
+        "      Serial.print(\"Playing sign: \");",
+        "      Serial.println(SIGN_TABLE[i].label);",
+        "      setFingerBends(",
+        "        SIGN_TABLE[i].bend[0],",
+        "        SIGN_TABLE[i].bend[1],",
+        "        SIGN_TABLE[i].bend[2],",
+        "        SIGN_TABLE[i].bend[3],",
+        "        SIGN_TABLE[i].bend[4],",
+        "        90",
+        "      );",
+        "      // 動きのある指文字は手首サーボ(Pin 2)を振って動きを表現",
+        "      if (isDynamicSign(cmd)) {",
+        "        delay(250);",
+        "        servos[5].write(60);",
+        "        delay(300);",
+        "        servos[5].write(120);",
+        "        delay(300);",
+        "        servos[5].write(90);",
+        "      }",
+        "      return true;",
+        "    }",
+        "  }",
+        "  return false;",
+        "}",
+        "",
+        "void parseHashCommand(const String &line) {",
+        "  int pos = 0;",
+        "  while (pos < (int)line.length()) {",
+        "    int hashIdx = line.indexOf('#', pos);",
+        "    if (hashIdx == -1) break;",
+        "    int pIdx = line.indexOf('P', hashIdx);",
+        "    if (pIdx == -1) break;",
+        "    int id = line.substring(hashIdx + 1, pIdx).toInt();",
+        "    int endIdx = pIdx + 1;",
+        "    while (endIdx < (int)line.length() && isDigit(line.charAt(endIdx))) endIdx++;",
+        "    int pwm = line.substring(pIdx + 1, endIdx).toInt();",
+        "    if (id >= 1 && id <= 5) {",
+        "      int bend = map(constrain(pwm, 1500, 2500), 1500, 2500, 0, 100);",
+        "      servos[id - 1].write(bendToAngle(id - 1, bend));",
+        "    } else if (id == 6) {",
+        "      servos[5].writeMicroseconds(constrain(pwm, 500, 2500));",
+        "    }",
+        "    pos = endIdx;",
+        "  }",
+        "}",
+        "",
+        "void parseCsvCommand(const String &line) {",
+        "  int idx = 0, start = 0;",
+        "  for (int i = 0; i <= (int)line.length() && idx < 6; i++) {",
+        "    if (i == (int)line.length() || line.charAt(i) == ',') {",
+        "      String token = line.substring(start, i);",
+        "      token.trim();",
+        "      if (token.length() > 0) {",
+        "        int val = token.toInt();",
+        "        if (idx < 5 && val >= 0 && val <= 100) {",
+        "          servos[idx].write(bendToAngle(idx, val));",
+        "        } else {",
+        "          servos[idx].write(constrain(val, 0, 180));",
+        "        }",
+        "      }",
+        "      idx++;",
+        "      start = i + 1;",
+        "    }",
+        "  }",
+        "}",
+        "",
+        "void setup() {",
+        "  Serial.begin(115200);",
+        "  for (int i = 0; i < 6; i++) {",
+        "    servos[i].attach(SERVO_PINS[i]);",
+        "  }",
+        "  setFingerBends(0, 0, 0, 0, 0, 90); // 初期状態はパー",
+        "  Serial.println(\"========================================\");",
+        "  Serial.println(\"uHand Ready! (46 Hiragana Signs Loaded)\");",
+        "  Serial.println(\"Input: a, ka, te, 'a ri ga to u', 'demo', 'open', 'fist'\");",
+        "  Serial.println(\"========================================\");",
+        "}",
+        "",
+        "void loop() {",
+        "  if (Serial.available() <= 0) return;",
+        "  String line = Serial.readStringUntil('\\n');",
+        "  line.trim();",
+        "  if (line.length() == 0) return;",
+        "",
+        "  if (line.equalsIgnoreCase(\"open\")) {",
+        "    setFingerBends(0, 0, 0, 0, 0, 90);",
+        "    Serial.println(\"Pose: OPEN\");",
+        "  } else if (line.equalsIgnoreCase(\"fist\")) {",
+        "    setFingerBends(100, 100, 100, 100, 100, 90);",
+        "    Serial.println(\"Pose: FIST\");",
+        "  } else if (line.equalsIgnoreCase(\"demo\")) {",
+        "    const char* demoSeq[] = {\"a\", \"i\", \"u\", \"e\", \"o\"};",
+        "    for (int i = 0; i < 5; i++) {",
+        "      playSignByLabel(String(demoSeq[i]));",
+        "      delay(1200);",
+        "    }",
+        "  } else if (line.startsWith(\"#\")) {",
+        "    parseHashCommand(line);",
+        "  } else if (line.indexOf(',') != -1) {",
+        "    parseCsvCommand(line);",
+        "  } else {",
+        "    int start = 0;",
+        "    while (start < (int)line.length()) {",
+        "      int sp = line.indexOf(' ', start);",
+        "      if (sp == -1) sp = line.length();",
+        "      String token = line.substring(start, sp);",
+        "      token.trim();",
+        "      if (token.length() > 0) {",
+        "        if (!playSignByLabel(token)) {",
+        "          Serial.print(\"Unknown sign: \");",
+        "          Serial.println(token);",
+        "        }",
+        "        if (sp < (int)line.length()) delay(950);",
+        "      }",
+        "      start = sp + 1;",
+        "    }",
+        "  }",
+        "}",
+        "",
+    ]
+    with open(out_ino_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print(f"Arduino スケッチを出力しました ({len(sign_entries)} 文字収録): {out_ino_path}")
+    return out_ino_path
+
+
 def main():
     parser = argparse.ArgumentParser(description="VLA出力とロボットハンド/3D描画の中継ブリッジ")
+    parser.add_argument("--csv", type=str, help="録画した生CSVファイルパス (例: data/raw/hiragana/sign_language_a_1.csv)")
     parser.add_argument("--tokens", type=str, help='VLA出力のトークン列 例: "<pose_12> <pose_12> <pose_5>"')
     parser.add_argument("--jsonl", type=str, help="VLAのJSONLファイルパス")
     parser.add_argument("--index", type=int, default=0, help="JSONLのレコード番号")
     parser.add_argument("--preview", action="store_true", help="3Dビューアで再生する")
-    parser.add_argument("--uhand", action="store_true", help="uHand用コマンドを出力する")
+    parser.add_argument("--uhand", action="store_true", help="uHand用コマンドを表示する")
+    parser.add_argument("--send", action="store_true", help="USBシリアル経由で実機のuHandへ送信する")
+    parser.add_argument("--export-ino", action="store_true", help="録画データからWindows書き込み用のArduino(.ino)ファイルを生成する")
+    parser.add_argument("--port", type=str, default=None, help="シリアルポート名 (省略時は自動検出)")
+    parser.add_argument("--baud", type=int, default=115200, help="シリアル通信速度 (デフォルト: 115200)")
     parser.add_argument("--side", choices=["R", "L"], default="R", help="対象の手 (R または L)")
     args = parser.parse_args()
+
+    if args.export_ino:
+        export_arduino_sketch()
+        return
 
     frames = None
     title = "VLA Output"
 
-    if args.tokens:
+    if args.csv:
+        motion = load_csv(args.csv)
+        frames = motion.frames
+        title = motion.title
+    elif args.tokens:
         frames = vla_output_to_frames(args.tokens)
         title = f"Tokens: {args.tokens[:40]}..."
     elif args.jsonl:
@@ -172,12 +474,14 @@ def main():
 
     print(f"変換完了: フレーム数 = {len(frames)}, 骨格形状 = {frames.shape}")
 
-    if args.uhand:
+    if args.uhand or args.send:
         cmds, angles = export_uhand_sequence(frames, side=args.side)
         print(f"\n--- uHand 制御コマンド (最初の3フレーム / 計 {len(cmds)} フレーム) ---")
         for i, (cmd, ang) in enumerate(zip(cmds[:3], angles[:3])):
             ang_str = ", ".join(f"{k}: {v:.1f}°" for k, v in ang.items())
             print(f"[{i}] 角度({ang_str}) -> コマンド: {cmd}")
+        if args.send:
+            send_commands_to_uhand(cmds, port=args.port, baudrate=args.baud)
 
     if args.preview:
         preview_in_viewer(frames, title=title)

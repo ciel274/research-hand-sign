@@ -1,64 +1,52 @@
-# Google Colab 環境構築および実験実行手順
+# Google Colab での VLA 学習メモ
 
-本プロジェクトでは、コード管理（GitHub）と大容量データ・モデル重み管理（Google Drive）を分離して運用する。本ドキュメントは、Google Colab 上で VLA モデルのファインチューニングを行う際の手順書である。
+コードは GitHub、重いデータや学習済みモデルは Google Drive（または GitHub に push した JSONL）で管理します。
 
 ---
 
-## 1. データの共有管理 (Google Drive)
+## 1. ローカル側での準備
 
-1. Google Drive 上に共有フォルダ（例: `research-hand-sign-shared`）を配置する。
-2. フォルダ構成は以下の通りとする。
-   ```text
-   research-hand-sign-shared/
-   ├── data/
-   │   ├── raw/          # ローカルで収録した生CSVデータ
-   │   └── processed/    # エクスポートされた vla_discrete_64.jsonl 等
-   └── weights/          # 学習済みモデル・量子化重み
+1. Web画面（`http://localhost:8000`）の「学習・データ出力」タブで以下を実行
+   - **前処理を実行**
+   - **ポーズ分類を作成 (K-Means)**
+   - **JSONL出力**（`data/processed/vla_discrete_64.jsonl` と `vla_continuous.jsonl` が作られます）
+2. GitHub に送る場合：
+   ```bash
+   git add data/processed/
+   git commit -m "update vla dataset"
+   git push origin main
    ```
-3. ローカル環境でエクスポートしたデータセット（JSONL）をこのフォルダに配置して同期する。
 
 ---
 
-## 2. Google Colab での実行手順
+## 2. Colab での実行手順
 
-### 2.1 Google Drive のマウント
+`src/learning/VLA_LoRA_Notebook.ipynb` を Colab で開いて上から順に実行します。
+
+### 事前準備（GitHub トークン）
+- Colab 左メニューの鍵アイコン（Secrets）に `GITHUB_TOKEN` という名前で GitHub の Personal Access Token を入れておくとスムーズです。
+
+### 比較できる実験（5番目のセル `Experiment_Type`）
+
+| 設定値 | 比べる内容 |
+| :--- | :--- |
+| `compare_data_format` | 連続座標（そのままの数値） vs 離散トークン（`<pose_12>` のような番号） |
+| `compare_lora_rank` | LoRA のランク `r=8` vs `r=32` |
+| `compare_prompt_style` | 指示文が記号（`ClassID_01`） vs 日本語文（「あ」を手話で表現してください） |
+
+6番目のセルを実行すると、2つの条件の Loss 推移を比較したグラフ（`vla_comparison_*.png`）が出力されます。
+
+---
+
+## 3. Google Drive でデータを共有する場合（任意）
+
+Google Drive に `research-hand-sign-shared/data` と `weights` を置いてリンクする場合は、Colab 上で以下を実行します。
+
 ```python
 from google.colab import drive
 drive.mount('/content/drive')
-```
 
-### 2.2 リポジトリのクローン
-```python
-GITHUB_USER = "your_github_username"
-GITHUB_TOKEN = "your_personal_access_token"
-REPO_NAME = "research-hand-sign"
-
-!git clone https://{GITHUB_USER}:{GITHUB_TOKEN}@github.com/{GITHUB_USER}/{REPO_NAME}.git
-```
-
-### 2.3 依存パッケージのインストール
-```python
-%cd /content/research-hand-sign
-!pip install -r requirements.txt
-!pip install "numpy<2.0.0" "transformers<5.0.0" peft accelerate datasets matplotlib bitsandbytes
-```
-※ インストール完了後、Colabメニューの「ランタイム」→「セッションを再起動」を実行すること。
-
-### 2.4 共有データフォルダの接続
-```python
 SHARED_DRIVE_DIR = "/content/drive/MyDrive/research-hand-sign-shared"
-
-# data フォルダおよび weights フォルダをシンボリックリンクで接続
-!rm -rf data
-!ln -s {SHARED_DRIVE_DIR}/data data
-
-!rm -rf src/learning/weights
-!ln -s {SHARED_DRIVE_DIR}/weights src/learning/weights
+!rm -rf data && ln -s {SHARED_DRIVE_DIR}/data data
+!rm -rf src/learning/weights && ln -s {SHARED_DRIVE_DIR}/weights src/learning/weights
 ```
-
-### 2.5 VLA LoRA訓練スクリプトの実行
-```python
-# 離散トークン形式でのファインチューニング実行
-!python src/learning/vla_train_colab.py --dataset data/processed/vla_discrete.jsonl --approach discrete
-```
-学習完了後、学習済み重み `vla_lora_weights.pt` が Google Drive 側の `weights/` に保存される。

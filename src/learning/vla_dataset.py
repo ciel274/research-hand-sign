@@ -7,7 +7,7 @@ import sys
 
 # 相対インポートを有効にするためにパスを追加
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from preprocess import normalize_hand_data
+from preprocess import normalize_hand_data, filter_active_frames
 from quantizer import PoseQuantizer
 
 # 日本語ひらがなへの逆マッピング（instructionの文面生成用）
@@ -86,14 +86,14 @@ def export_vla_datasets(n_clusters=64, mode="hiragana"):
             label_kana = custom_words.get(label_romaji, label_romaji)
 
         df = pd.read_csv(file_path)
+        _, r_raw, l_raw, keep_indices = filter_active_frames(df, label=label_romaji, mode=mode)
+        if len(r_raw) == 0 or len(keep_indices) == 0:
+            continue
+
         episode_frames = []
-
-        for idx, row in df.iterrows():
-            r_data = row[r_cols].values.astype(float)
-            l_data = row[l_cols].values.astype(float)
-
-            r_norm = normalize_hand_data(r_data)
-            l_norm = normalize_hand_data(l_data)
+        for idx in keep_indices:
+            r_norm = normalize_hand_data(r_raw[idx].flatten())
+            l_norm = normalize_hand_data(l_raw[idx].flatten())
             
             combined = np.concatenate([r_norm, l_norm])
             episode_frames.append(combined)

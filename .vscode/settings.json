@@ -9,5 +9,10 @@
     "/Users/reo/Desktop/5semester/研究/research-hand-sign/src",
     "/Users/reo/Desktop/5semester/研究/research-hand-sign/.venv/lib/python3.9/site-packages"
   ],
-  "python.analysis.typeCheckingMode": "off"
+  "python.analysis.typeCheckingMode": "off",
+  "C_Cpp.errorSquiggles": "disabled",
+  "ltex.enabled": false,
+  "files.associations": {
+    "*.ino": "cpp"
+  }
 }

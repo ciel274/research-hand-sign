@@ -11,7 +11,7 @@ def get_model(model_type="svm"):
     - 'knn': K-近傍法 (K=3)
     """
     if model_type == "svm":
-        return SVC(kernel='rbf', probability=True, C=10.0, gamma='scale', random_state=42)
+        return SVC(kernel='rbf', probability=True, C=10.0, gamma='scale', class_weight='balanced', random_state=42)
     elif model_type == "rf":
         from sklearn.ensemble import RandomForestClassifier
         return RandomForestClassifier(n_estimators=100, random_state=42)
