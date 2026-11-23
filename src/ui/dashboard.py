@@ -1,11 +1,32 @@
 import asyncio
+import builtins
 from contextlib import asynccontextmanager
 from typing import Any, Optional
+
+_orig_print = builtins.print
+
+
+def _safe_print(*args: Any, **kwargs: Any) -> None:
+    try:
+        _orig_print(*args, **kwargs)
+    except OSError:
+        pass
+
+
+builtins.print = _safe_print
 
 # pyrefly: ignore [missing-import]
 import cv2
 import glob
 import os
+if not os.access(os.path.expanduser("~/.matplotlib"), os.W_OK):
+    _mpl_cache = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+        ".cache",
+        "matplotlib",
+    )
+    os.makedirs(_mpl_cache, exist_ok=True)
+    os.environ.setdefault("MPLCONFIGDIR", _mpl_cache)
 import time
 import json
 import numpy as np
@@ -93,7 +114,7 @@ state: dict[str, Any] = {
     "input_cooldown": 0.25,      # スライダーで動的変更可能
     "stability_frames": 2,       # スライダーで動的変更可能
     "confidence_threshold": 0.75, # スライダーで動的変更可能
-    "camera_active": True,
+    "camera_active": False,
     "video_source_active": False,
     "uhand_enabled": False,
     "uhand_ip": "192.168.4.1",
@@ -138,6 +159,7 @@ else:
 # カメラ＆MediaPipe制御用のクラス
 class CameraManager:
     def __init__(self):
+        self._lock = threading.Lock()
         self.cap: Any = None
         self.running: bool = False
         self.thread: Optional[threading.Thread] = None
@@ -257,48 +279,60 @@ class CameraManager:
         return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
 
     def start(self):
-        if not self.running:
-            self.cap = None
-            
-            # ビデオファイル入力ソースのチェック
-            if isinstance(self.video_source, str) and os.path.exists(self.video_source):
-                cap = cv2.VideoCapture(self.video_source)
-                if cap.isOpened():
-                    self.cap = cap
-                    print(f"動画ファイルの読み込みに成功しました: {self.video_source}")
-
-            # カメラ入力ソースのチェック (フォールバック)
-            if self.cap is None:
-                for cam_id in [0, 1, 2]:
-                    cap = cv2.VideoCapture(cam_id)
+        with self._lock:
+            if not self.running:
+                if self.cap is not None:
+                    try:
+                        self.cap.release()
+                    except Exception:
+                        pass
+                    self.cap = None
+                
+                # ビデオファイル入力ソースのチェック
+                if isinstance(self.video_source, str) and os.path.exists(self.video_source):
+                    cap = cv2.VideoCapture(self.video_source)
                     if cap.isOpened():
                         self.cap = cap
-                        print(f"カメラの起動に成功しました (カメラID: {cam_id})")
-                        break
-                    else:
-                        cap.release()
+                        print(f"動画ファイルの読み込みに成功しました: {self.video_source}")
 
-            if self.cap is None or not self.cap.isOpened():
-                print("エラー: 利用可能なカメラデバイスまたは動画ファイルが見つかりませんでした。")
-                self.running = False
-                state["camera_active"] = False
-                return
+                # カメラ入力ソースのチェック (フォールバック)
+                if self.cap is None:
+                    for cam_id in [0, 1, 2]:
+                        cap = cv2.VideoCapture(cam_id)
+                        if cap.isOpened():
+                            self.cap = cap
+                            print(f"カメラの起動に成功しました (カメラID: {cam_id})")
+                            break
+                        else:
+                            cap.release()
 
-            self.running = True
-            state["camera_active"] = True
-            self.thread = threading.Thread(target=self.loop, daemon=True)
-            self.thread.start()
+                if self.cap is None or not self.cap.isOpened():
+                    print("エラー: 利用可能なカメラデバイスまたは動画ファイルが見つかりませんでした。")
+                    self.running = False
+                    state["camera_active"] = False
+                    return
+
+                self.running = True
+                state["camera_active"] = True
+                self.thread = threading.Thread(target=self.loop, daemon=True)
+                self.thread.start()
 
     def stop(self):
-        self.running = False
-        state["camera_active"] = False
-        state["pred_class"] = "--"
-        state["pred_class_jp"] = "--"
-        state["confidence"] = 0.0
-        state["is_stable"] = False
-        if self.cap:
-            self.cap.release()
-            self.cap = None
+        with self._lock:
+            self.running = False
+            state["camera_active"] = False
+            state["pred_class"] = "--"
+            state["pred_class_jp"] = "--"
+            state["confidence"] = 0.0
+            state["is_stable"] = False
+            if self.thread and self.thread.is_alive() and threading.current_thread() != self.thread:
+                self.thread.join(timeout=2.0)
+            if self.cap:
+                try:
+                    self.cap.release()
+                except Exception:
+                    pass
+                self.cap = None
 
     def loop(self):
         prev_raw_coords = None
@@ -308,6 +342,9 @@ class CameraManager:
             max_num_hands=2, min_detection_confidence=0.6, min_tracking_confidence=0.6
         ) as hands:
             while self.running:
+                if self.cap is None or not self.cap.isOpened():
+                    time.sleep(0.1)
+                    break
                 success, frame = self.cap.read()
                 if not success:
                     # 動画ファイルの場合はループ再生する
@@ -320,17 +357,16 @@ class CameraManager:
                     consecutive_failures += 1
                     time.sleep(0.05)
                     if consecutive_failures >= 30:
-                        print("カメラからの映像取得に失敗し続けたため、再接続を試みます...")
-                        self.cap.release()
-                        for cam_id in [0, 1, 2]:
-                            cap = cv2.VideoCapture(cam_id)
-                            if cap.isOpened():
-                                self.cap = cap
-                                print(f"カメラの再接続に成功しました (カメラID: {cam_id})")
-                                consecutive_failures = 0
-                                break
-                            else:
-                                cap.release()
+                        print("カメラからの映像取得に失敗したため、カメラループを安全に待機状態へ移行します。")
+                        if self.cap:
+                            try:
+                                self.cap.release()
+                            except Exception:
+                                pass
+                            self.cap = None
+                        self.running = False
+                        state["camera_active"] = False
+                        break
                     continue
 
                 consecutive_failures = 0
@@ -568,7 +604,7 @@ camera = CameraManager()
 
 @asynccontextmanager
 async def _lifespan( _app: FastAPI):
-    camera.start()
+    # 起動時はカメラOFFの状態で待機（Web画面の「カメラを再開」ボタンからいつでもON可能）
     yield
     camera.stop()
 
@@ -585,29 +621,29 @@ def read_index():
 
 
 @app.get("/video_feed")
-def video_feed():
+async def video_feed():
     return StreamingResponse(
         gen(camera), media_type="multipart/x-mixed-replace; boundary=frame"
     )
 
-def gen(cam):
+async def gen(cam):
     while cam.running:
         if cam.latest_frame:
             yield (
                 b"--frame\r\n"
                 b"Content-Type: image/jpeg\r\n\r\n" + cam.latest_frame + b"\r\n"
             )
-        time.sleep(0.03)
+        await asyncio.sleep(0.03)
 
 # --- カメラ制御 API ---
 
 @app.post("/api/camera/start")
-def start_camera():
+async def start_camera():
     camera.start()
-    return {"status": "success", "camera_active": True}
+    return {"status": "success" if camera.running else "error", "camera_active": camera.running}
 
 @app.post("/api/camera/stop")
-def stop_camera():
+async def stop_camera():
     camera.stop()
     return {"status": "success", "camera_active": False}
 
@@ -861,7 +897,7 @@ def update_inference_settings(data: dict):
 
 
 @app.post("/api/settings/video_source")
-def update_video_source(data: dict):
+async def update_video_source(data: dict):
     path = data.get("path", "").strip()
     if path:
         if not os.path.exists(path):
@@ -876,7 +912,7 @@ def update_video_source(data: dict):
     was_running = camera.running
     if was_running:
         camera.stop()
-        time.sleep(0.5)
+        await asyncio.sleep(0.5)
         camera.start()
         
     source_name = os.path.basename(path) if path else "Webカメラ"
@@ -1302,4 +1338,4 @@ def launch_3d_viewer(payload: Optional[LaunchViewerPayload] = None):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False)

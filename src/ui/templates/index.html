@@ -932,17 +932,17 @@
                     <span class="card-title">カメラ・録画</span>
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <span id="liveVelocity" style="font-size: 0.76rem; font-family: var(--font-mono); color: var(--text-secondary);">移動量: 0.000</span>
-                        <button class="btn btn-sm" id="btnToggleCam" onclick="toggleCamera()">カメラ停止</button>
+                        <button class="btn btn-sm" id="btnToggleCam" onclick="toggleCamera()">カメラ再開</button>
                     </div>
                 </div>
 
                 <div class="monitor-feed-wrap" id="monitorWrap">
-                    <img src="/video_feed" class="monitor-feed" id="cameraFeed" alt="カメラ映像"
-                         onerror="this.classList.add('stopped');"
+                    <img class="monitor-feed stopped" id="cameraFeed" alt="カメラ映像"
+                         onerror="if (this.getAttribute('src')) this.classList.add('stopped');"
                          onload="this.classList.remove('stopped');">
                     <div class="monitor-placeholder">
                         <span>カメラ停止中</span>
-                        <button class="btn btn-sm btn-primary" onclick="toggleCamera()">カメラを再開</button>
+                        <button class="btn btn-sm btn-primary" onclick="toggleCamera()">カメラを起動</button>
                     </div>
                     <div class="rec-badge" id="recBadge">
                         <span class="rec-dot"></span>
@@ -995,7 +995,8 @@
         let isRecording = false;
         let recInterval = null;
         let recStartTime = 0;
-        let cameraRunning = true;
+        let cameraRunning = false;
+        let cameraToggling = false;
 
         const DYNAMIC_HIRAGANA = new Set(["no", "ri", "nn", "mo", "wo"]);
 
@@ -1433,21 +1434,36 @@
         }
 
         async function toggleCamera() {
+            if (cameraToggling) return;
+            cameraToggling = true;
             const feed = document.getElementById('cameraFeed');
             const btn = document.getElementById('btnToggleCam');
-            if (cameraRunning) {
-                await fetch('/api/camera/stop', { method: 'POST' });
-                cameraRunning = false;
-                feed.classList.add('stopped');
-                btn.innerText = "カメラ再開";
-                showToast("カメラを停止しました");
-            } else {
-                await fetch('/api/camera/start', { method: 'POST' });
-                cameraRunning = true;
-                feed.classList.remove('stopped');
-                feed.src = `/video_feed?t=${Date.now()}`;
-                btn.innerText = "カメラ停止";
-                showToast("カメラを再開しました");
+            try {
+                if (cameraRunning) {
+                    btn.innerText = "停止中...";
+                    await fetch('/api/camera/stop', { method: 'POST' });
+                    cameraRunning = false;
+                    feed.classList.add('stopped');
+                    feed.removeAttribute('src');
+                    btn.innerText = "カメラ再開";
+                    showToast("カメラを停止しました");
+                } else {
+                    btn.innerText = "起動中...";
+                    const res = await fetch('/api/camera/start', { method: 'POST' });
+                    const data = await res.json();
+                    if (data.camera_active) {
+                        cameraRunning = true;
+                        feed.classList.remove('stopped');
+                        feed.src = `/video_feed?t=${Date.now()}`;
+                        btn.innerText = "カメラ停止";
+                        showToast("カメラを起動しました");
+                    } else {
+                        btn.innerText = "カメラ再開";
+                        showToast("カメラの起動に失敗しました", true);
+                    }
+                }
+            } finally {
+                cameraToggling = false;
             }
         }
 
@@ -1456,6 +1472,23 @@
                 try {
                     const res = await fetch('/api/status');
                     const st = await res.json();
+
+                    if (!cameraToggling && Boolean(st.camera_active) !== cameraRunning) {
+                        const feed = document.getElementById('cameraFeed');
+                        const btn = document.getElementById('btnToggleCam');
+                        cameraRunning = Boolean(st.camera_active);
+                        if (cameraRunning) {
+                            feed.classList.remove('stopped');
+                            if (!feed.getAttribute('src') || !feed.getAttribute('src').startsWith('/video_feed')) {
+                                feed.src = `/video_feed?t=${Date.now()}`;
+                            }
+                            btn.innerText = "カメラ停止";
+                        } else {
+                            feed.classList.add('stopped');
+                            feed.removeAttribute('src');
+                            btn.innerText = "カメラ再開";
+                        }
+                    }
 
                     document.getElementById('liveVelocity').innerText = `移動量: ${st.velocity.toFixed(3)}`;
 
