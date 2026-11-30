@@ -968,10 +968,12 @@
                 </div>
                 <div class="text-stream-box empty" id="textOutput">カメラに手をかざすと認識した文字がここに入力されます</div>
                 <div style="display: flex; gap: 5px; margin-top: 0.4rem; align-items: center; flex-wrap: wrap;">
-                    <input type="text" class="input-text" id="manualDialogueInput" placeholder="直接テキストで返答＆uHandテスト（例: ありがとう）" style="flex: 1; padding: 0.28rem 0.55rem; font-size: 0.76rem;">
-                    <button class="btn btn-sm" onclick="runOllamaDialogue('ありかとう')">テスト: ありがとう</button>
-                    <button class="btn btn-sm" onclick="runOllamaDialogue('こんにちは')">テスト: こんにちは</button>
-                    <button class="btn btn-sm" onclick="launchViewer()" style="white-space: nowrap;">返答を3Dで見る</button>
+                    <input type="text" class="input-text" id="manualDialogueInput" placeholder="手話返答テスト（例: ありがとう）または指への指示（例: ピースして / 1から3まで数えて）" style="flex: 1; padding: 0.28rem 0.55rem; font-size: 0.76rem;">
+                    <button class="btn btn-sm btn-primary" onclick="runLLMFingerControl()">LLMで指を直接動かす</button>
+                    <button class="btn btn-sm" onclick="runLLMFingerControl('ピースサインをして')">ピース</button>
+                    <button class="btn btn-sm" onclick="runLLMFingerControl('1から5まで指で順番に数えて')">1〜5数える</button>
+                    <button class="btn btn-sm" onclick="runLLMFingerControl('バイバイと手を振って')">バイバイ</button>
+                    <button class="btn btn-sm" onclick="launchViewer()" style="white-space: nowrap;">3Dで見る</button>
                 </div>
                 <div id="ollamaReplyBox" style="margin-top: 0.35rem; padding: 0.38rem 0.65rem; background: var(--bg-surface-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 0.77rem; color: var(--text-secondary);">
                     <span id="ollamaReplyText">手話を認識したあと「返答してuHand手話実演（またはEnterキー）」を押すと、LLMまたはパターンで返答してuHandに手話をさせます。</span>
@@ -1969,6 +1971,32 @@
                 }
             } catch (e) {
                 if (!silent) showToast("自動接続エラー", true);
+            }
+        }
+
+        async function runLLMFingerControl(presetInstruction = "") {
+            const manualEl = document.getElementById('manualDialogueInput');
+            const replyEl = document.getElementById('ollamaReplyText');
+            const instruction = presetInstruction || (manualEl ? manualEl.value.trim() : "") || "ピースサインをして";
+            replyEl.innerHTML = `<strong style="color:var(--primary);">Ollama LLM が「${instruction}」の5本指の角度を計算して uHand を動かしています (LED:青)...</strong>`;
+            try {
+                const res = await fetch('/api/ollama/finger_control', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ instruction })
+                });
+                const data = await res.json();
+                if (data.status === 'success' && data.result) {
+                    const r = data.result;
+                    replyEl.innerHTML =
+                        `指示: <strong>「${r.instruction}」</strong> ➔ LLM指制御: <strong style="color:var(--success);">${r.description}</strong> ` +
+                        `<span style="font-family:var(--font-mono); color:var(--primary);">[親,人,中,薬,小,手首: ${r.csv_commands.join(' ➔ ')}]</span>`;
+                    showToast(`LLM指制御: ${r.description}`);
+                } else {
+                    replyEl.innerText = data.message || "エラーが発生しました";
+                }
+            } catch (e) {
+                replyEl.innerText = "LLM指制御エラーが発生しました";
             }
         }
 

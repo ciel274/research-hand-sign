@@ -1551,6 +1551,41 @@ class OllamaDialoguePayload(BaseModel):
     clear_buffer: bool = False
 
 
+class OllamaFingerPayload(BaseModel):
+    instruction: str = "ピースして"
+    model: Optional[str] = None
+
+
+def _execute_finger_steps_on_uhand(steps: list[dict[str, int]]):
+    """LLMが生成した指曲げステップ列を順番に uHand へ送信して動かす（動作中はLED青、完了後に緑）"""
+    state["ollama_busy"] = True
+    try:
+        set_uhand_led("blue")
+        for s in steps:
+            cmd = f"{s['thumb']},{s['index']},{s['middle']},{s['ring']},{s['pinky']},{s['wrist']}"
+            send_uhand_udp(cmd)
+            time.sleep(max(0.25, s.get("duration_ms", 650) / 1000.0))
+    finally:
+        state["ollama_busy"] = False
+        set_uhand_led("green")
+
+
+@app.post("/api/ollama/finger_control")
+def run_ollama_finger_control_api(payload: OllamaFingerPayload):
+    from learning.ollama_dialogue import generate_ollama_finger_motion
+    model_name = payload.model or str(state.get("ollama_model") or "qwen2.5:14b")
+    res = generate_ollama_finger_motion(payload.instruction, model_name=model_name)
+    threading.Thread(target=_execute_finger_steps_on_uhand, args=(res["steps"],), daemon=True).start()
+    return {
+        "status": "success",
+        "message": (
+            f"LLM指制御 ({res['model']}): {res['description']}\n"
+            f"送信コマンド ({len(res['csv_commands'])}ステップ): {' ➔ '.join(res['csv_commands'])}"
+        ),
+        "result": res,
+    }
+
+
 @app.get("/api/ollama/models")
 def get_ollama_models_api():
     from learning.ollama_dialogue import list_ollama_models

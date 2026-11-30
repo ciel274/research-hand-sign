@@ -237,3 +237,124 @@ def generate_ollama_sign_reply(
         "model": model_name if used_ollama else f"fallback ({model_name} 未応答)",
         "used_ollama": used_ollama,
     }
+
+
+def generate_ollama_finger_motion(
+    instruction: str,
+    model_name: str = DEFAULT_OLLAMA_MODEL,
+) -> dict[str, Any]:
+    """
+    自然言語の指示（例：「ピースして」「1から3まで指で数えて」「バイバイと手を振って」「人差し指だけ曲げて」）から、
+    Ollama ローカルLLM が直接 uHand の5本指の曲げ率 (0=伸ばす〜100=握る) と手首角度 (30〜150度、中央90度) の
+    動作シーケンスを生成する。
+    """
+    inst = instruction.strip() or "ピースサインをして"
+    models = list_ollama_models()
+    if models and model_name not in models:
+        qwen_models = [m for m in models if "qwen" in m.lower() or "llama" in m.lower()]
+        model_name = qwen_models[0] if qwen_models else models[0]
+
+    system_prompt = (
+        "あなたは5本指ロボットハンド『uHand』のモーション制御LLM（VLAコントローラ）です。"
+        "ユーザーの指示通りにロボットの指と手首を動かすため、各ステップの関節値をJSONで出力してください。\n"
+        "■ 各関節の値の範囲:\n"
+        "- thumb (親指): 0(伸ばす/開く) 〜 100(完全に握る)\n"
+        "- index (人差し指): 0(伸ばす/開く) 〜 100(完全に握る)\n"
+        "- middle (中指): 0(伸ばす/開く) 〜 100(完全に握る)\n"
+        "- ring (薬指): 0(伸ばす/開く) 〜 100(完全に握る)\n"
+        "- pinky (小指): 0(伸ばす/開く) 〜 100(完全に握る)\n"
+        "- wrist (手首の回転): 45(左) 〜 90(正面) 〜 135(右)\n"
+        "- duration_ms (そのポーズを保つミリ秒): 400 〜 1200\n"
+        "■ 出力フォーマット（必ず以下のJSON形式のみを出力）:\n"
+        '{"description": "動作の説明", "steps": [{"thumb": 100, "index": 0, "middle": 0, "ring": 100, "pinky": 100, "wrist": 90, "duration_ms": 800}]}'
+    )
+
+    payload = {
+        "model": model_name,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"指示: 「{inst}」"},
+        ],
+        "stream": False,
+        "format": "json",
+        "keep_alive": "15m",
+        "options": {"temperature": 0.2, "num_predict": 320},
+    }
+
+    steps: list[dict[str, int]] = []
+    description = inst
+    used_ollama = False
+
+    if ensure_ollama_running():
+        try:
+            req = urllib.request.Request(
+                f"{OLLAMA_BASE_URL}/api/chat",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=60.0) as resp:
+                resp_data = json.loads(resp.read().decode("utf-8"))
+                content = resp_data.get("message", {}).get("content", "").strip()
+                m = re.search(r"\{.*\}", content, re.DOTALL)
+                parsed = json.loads(m.group(0) if m else content)
+                description = str(parsed.get("description") or inst)
+                raw_steps = parsed.get("steps") or []
+                for s in raw_steps[:8]:
+                    steps.append({
+                        "thumb": max(0, min(100, int(s.get("thumb", 0)))),
+                        "index": max(0, min(100, int(s.get("index", 0)))),
+                        "middle": max(0, min(100, int(s.get("middle", 0)))),
+                        "ring": max(0, min(100, int(s.get("ring", 0)))),
+                        "pinky": max(0, min(100, int(s.get("pinky", 0)))),
+                        "wrist": max(20, min(160, int(s.get("wrist", 90)))),
+                        "duration_ms": max(250, min(2000, int(s.get("duration_ms", 650)))),
+                    })
+                if steps:
+                    used_ollama = True
+        except Exception as e:
+            print(f"Ollama 指制御生成エラー: {e}")
+
+    if not steps:
+        # フォールバック（代表ジェスチャー）
+        if "ピース" in inst or "チョキ" in inst:
+            description = "ピースサイン（人差し指と中指を伸ばす）"
+            steps = [{"thumb": 100, "index": 0, "middle": 0, "ring": 100, "pinky": 100, "wrist": 90, "duration_ms": 800}]
+        elif "グッド" in inst or "親指" in inst:
+            description = "サムズアップ（親指だけ伸ばす）"
+            steps = [{"thumb": 0, "index": 100, "middle": 100, "ring": 100, "pinky": 100, "wrist": 90, "duration_ms": 800}]
+        elif "数え" in inst or "1" in inst:
+            description = "1・2・3と指でカウント"
+            steps = [
+                {"thumb": 100, "index": 0, "middle": 100, "ring": 100, "pinky": 100, "wrist": 90, "duration_ms": 650},
+                {"thumb": 100, "index": 0, "middle": 0, "ring": 100, "pinky": 100, "wrist": 90, "duration_ms": 650},
+                {"thumb": 100, "index": 0, "middle": 0, "ring": 0, "pinky": 100, "wrist": 90, "duration_ms": 650},
+            ]
+        elif "振" in inst or "バイバイ" in inst:
+            description = "パーで手首を左右に振る（バイバイ）"
+            steps = [
+                {"thumb": 0, "index": 0, "middle": 0, "ring": 0, "pinky": 0, "wrist": 55, "duration_ms": 400},
+                {"thumb": 0, "index": 0, "middle": 0, "ring": 0, "pinky": 0, "wrist": 125, "duration_ms": 400},
+                {"thumb": 0, "index": 0, "middle": 0, "ring": 0, "pinky": 0, "wrist": 55, "duration_ms": 400},
+                {"thumb": 0, "index": 0, "middle": 0, "ring": 0, "pinky": 0, "wrist": 90, "duration_ms": 400},
+            ]
+        else:
+            description = "パーからグーへ動かす"
+            steps = [
+                {"thumb": 0, "index": 0, "middle": 0, "ring": 0, "pinky": 0, "wrist": 90, "duration_ms": 500},
+                {"thumb": 100, "index": 100, "middle": 100, "ring": 100, "pinky": 100, "wrist": 90, "duration_ms": 500},
+            ]
+
+    csv_commands = [
+        f"{s['thumb']},{s['index']},{s['middle']},{s['ring']},{s['pinky']},{s['wrist']}"
+        for s in steps
+    ]
+
+    return {
+        "instruction": inst,
+        "description": description,
+        "steps": steps,
+        "csv_commands": csv_commands,
+        "model": model_name if used_ollama else f"fallback ({model_name})",
+        "used_ollama": used_ollama,
+    }
