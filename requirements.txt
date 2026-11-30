@@ -10,4 +10,5 @@ python-multipart
 Pillow
 torch
 matplotlib
+pyserial
 

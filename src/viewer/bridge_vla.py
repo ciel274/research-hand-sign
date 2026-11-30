@@ -142,7 +142,22 @@ def preview_in_viewer(frames, title="VLA Generated Motion", fps=10.0):
 
 
 def detect_uhand_ports():
-    """Mac / Linux で接続されている USB シリアルポート候補を返す。"""
+    """Windows (COM*) / Mac (/dev/cu.*) / Linux (/dev/tty*) で接続されている uHand の USB シリアルポートを自動検出する。"""
+    ports = []
+    try:
+        import serial.tools.list_ports  # type: ignore
+        for p in serial.tools.list_ports.comports():
+            dev = p.device
+            desc = (p.description or "").lower()
+            hwid = (p.hwid or "").lower()
+            # Bluetooth等の仮想ポートを除外し、Arduino / CH340 / USBシリアルを優先
+            if "bluetooth" in dev.lower() or "debug-console" in dev.lower() or "wlan" in dev.lower():
+                continue
+            if any(k in desc or k in hwid or k in dev.lower() for k in ("usb", "ch340", "arduino", "serial", "modem", "acm", "com", "uart")):
+                ports.append(dev)
+    except Exception:
+        pass
+
     patterns = [
         "/dev/cu.usbserial*",
         "/dev/cu.wchusbserial*",
@@ -150,9 +165,10 @@ def detect_uhand_ports():
         "/dev/ttyUSB*",
         "/dev/ttyACM*",
     ]
-    ports = []
-    for p in patterns:
-        ports.extend(sorted(glob.glob(p)))
+    for pat in patterns:
+        for found in sorted(glob.glob(pat)):
+            if found not in ports:
+                ports.append(found)
     return ports
 
 

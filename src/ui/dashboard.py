@@ -115,31 +115,156 @@ state: dict[str, Any] = {
     "stability_frames": 2,       # スライダーで動的変更可能
     "confidence_threshold": 0.75, # スライダーで動的変更可能
     "camera_active": False,
+    "camera_id": 0,
     "video_source_active": False,
-    "uhand_enabled": False,
-    "uhand_ip": "192.168.4.1",
+    "uhand_enabled": True,
+    "uhand_ip": "192.168.5.1",
     "uhand_port": 8888,
     "uhand_mode": "sign",        # "sign" (認識した文字を送信) または "mirror" (手の曲げ角度をリアルタイム送信)
+    "uhand_conn_info": "未確認",
+    "camera_source_label": "未起動",
+    "led_color": "green",        # "green" (映像読み取り中) または "blue" (uHand動作中)
+    "reply_mode": "ollama",      # "ollama" (ローカルLLM) または "pattern" (パターン即答)
+    "ollama_model": "qwen2.5:14b",
+    "ollama_auto_reply": False,
+    "ollama_busy": False,
+    "last_dialogue": None,
 }
 
 import socket
 _udp_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 _udp_sock.setblocking(False)
+_serial_conn: Any = None
+
+
+class FreshFrameCamera:
+    """uHand の Wi-Fi カメラ (http://192.168.5.1/ 等) のバッファ遅延を無くし常に最新フレームを取得するクラス"""
+
+    def __init__(self, url: Any):
+        self.url = url
+        self.cap = cv2.VideoCapture(url)
+        self.ret = False
+        self.frame: Any = None
+        self.running = True
+        self.thread = threading.Thread(target=self._update, daemon=True)
+        self.thread.start()
+
+    def _update(self):
+        while self.running:
+            if self.cap is not None and self.cap.isOpened():
+                ret, frame = self.cap.read()
+                if ret:
+                    self.ret = ret
+                    self.frame = frame
+                else:
+                    time.sleep(0.01)
+            else:
+                time.sleep(0.05)
+
+    def isOpened(self) -> bool:
+        return self.cap is not None and self.cap.isOpened()
+
+    def read(self):
+        return self.ret, (self.frame.copy() if self.frame is not None else None)
+
+    def set(self, prop_id: int, value: float):
+        if self.cap is not None:
+            self.cap.set(prop_id, value)
+
+    def release(self):
+        self.running = False
+        try:
+            self.thread.join(timeout=0.5)
+        except Exception:
+            pass
+        if self.cap is not None:
+            self.cap.release()
 
 
 def send_uhand_udp(cmd_str: str) -> bool:
-    """Wi-Fi (UDP) 経由で uHand へコマンド文字列を非同期送信する。"""
+    """Wi-Fi (UDP) および接続中の USBシリアル経由で uHand へコマンド文字列を送信する。"""
+    global _serial_conn
     if not cmd_str:
         return False
     ip = str(state.get("uhand_ip") or "192.168.4.1").strip()
     port = int(state.get("uhand_port") or 8888)
     msg = cmd_str if cmd_str.endswith("\n") else (cmd_str + "\n")
+    ok = False
     try:
         _udp_sock.sendto(msg.encode("utf-8"), (ip, port))
-        return True
+        ok = True
     except Exception as e:
         print(f"uHand UDP送信エラー ({ip}:{port}): {e}")
-        return False
+
+    # USBシリアルポートが存在する場合はシリアルへも自動送信
+    try:
+        from viewer.bridge_vla import detect_uhand_ports
+        import serial  # type: ignore
+        if _serial_conn is None or not getattr(_serial_conn, "is_open", False):
+            ports = detect_uhand_ports()
+            if ports:
+                _serial_conn = serial.Serial(ports[0], 115200, timeout=0.2)
+        if _serial_conn is not None and getattr(_serial_conn, "is_open", False):
+            _serial_conn.write(msg.encode("utf-8"))
+            _serial_conn.flush()
+            ok = True
+    except Exception:
+        _serial_conn = None
+
+    return ok
+
+
+def set_uhand_led(color: str):
+    """LED状態を更新し uHand へ送信する ('green': 映像読み取り中 / 'blue': 動作中)"""
+    c = "blue" if color == "blue" else "green"
+    state["led_color"] = c
+    send_uhand_udp(f"led:{c}")
+
+
+def _restore_green_led_after(delay_sec: float):
+    time.sleep(max(0.5, delay_sec))
+    if not state.get("ollama_busy"):
+        set_uhand_led("green")
+
+
+def trigger_ollama_reply_Pipeline(input_text: str, clear_after: bool = False) -> dict[str, Any]:
+    """認識した手話テキストから Ollama ローカルLLM(またはパターン返答)で返答を生成し、VLAモーション生成＆uHandへ手話コマンドを送信する。"""
+    state["ollama_busy"] = True
+    try:
+        from learning.ollama_dialogue import generate_ollama_sign_reply
+        from learning.vla_train_colab import generate_vla_motion
+
+        model_name = str(state.get("ollama_model") or "qwen2.5:14b")
+        reply_mode = str(state.get("reply_mode") or "ollama")
+        reply_info = generate_ollama_sign_reply(input_text, model_name=model_name, reply_mode=reply_mode)
+        vla_gen = generate_vla_motion(reply_info["reply_hiragana"], n_clusters=64)
+        state["last_recorded_file"] = vla_gen["generated_csv"]
+
+        # uHand 動作開始 ➔ LEDを青(Blue)に切り替え、手話コマンドを送信
+        set_uhand_led("blue")
+        sent = send_uhand_udp(reply_info["uhand_command"])
+        num_signs = max(1, len(reply_info["uhand_command"].split()))
+        threading.Thread(target=_restore_green_led_after, args=(num_signs * 0.95 + 0.4,), daemon=True).start()
+
+        dialogue_record = {
+            "input_raw": reply_info["input_raw"],
+            "understood": reply_info["understood"],
+            "reply_jp": reply_info["reply_jp"],
+            "reply_hiragana": reply_info["reply_hiragana"],
+            "uhand_command": reply_info["uhand_command"],
+            "model": reply_info["model"],
+            "token_preview": vla_gen["token_preview"],
+            "bends_percent": vla_gen["bends_percent"],
+            "generated_csv": vla_gen["generated_csv"],
+            "sent_to_uhand": sent,
+            "timestamp": time.strftime("%H:%M:%S"),
+        }
+        state["last_dialogue"] = dialogue_record
+        if clear_after:
+            state["text_buffer"] = ""
+        return dialogue_record
+    finally:
+        state["ollama_busy"] = False
 
 # カスタム単語リストの読み込み
 CUSTOM_WORDS: dict[str, str] = {}
@@ -182,7 +307,26 @@ class CameraManager:
         # 現在のモードに応じたモデルをロード
         mode = state["task_mode"]
         model_path = MODEL_PATH_HIRAGANA if mode == "hiragana" else MODEL_PATH_WORDS
-        
+
+        # 別PCでクローン直後など、学習済みモデル(.joblib)が未生成で生CSVがある場合は初回自動学習する
+        if not os.path.exists(model_path):
+            raw_dir = RAW_HIRAGANA_DIR if mode == "hiragana" else RAW_WORDS_DIR
+            if glob.glob(os.path.join(raw_dir, "sign_language_*.csv")):
+                try:
+                    print(f"[{mode.upper()}] 初回起動のため録画CSVから認識モデルを自動構築しています...")
+                    out_csv = os.path.join(PROCESSED_DATA_DIR, f"dataset_{mode}.csv")
+                    weights_dir = os.path.join(BASE_DIR, "src", "learning", "weights")
+                    os.makedirs(weights_dir, exist_ok=True)
+                    preprocess_all_raw_data(raw_dir=raw_dir, output_csv=out_csv)
+                    train_model(dataset_path=out_csv, model_output_dir=weights_dir, model_type="svm")
+                    default_model = os.path.join(weights_dir, "hand_sign_model_svm.joblib")
+                    if os.path.exists(default_model):
+                        if os.path.exists(model_path):
+                            os.remove(model_path)
+                        os.rename(default_model, model_path)
+                except Exception as e:
+                    print(f"[{mode.upper()}] 初回自動学習スキップ: {e}")
+
         if os.path.exists(model_path):
             try:
                 self.model = load_model(model_path)
@@ -211,6 +355,15 @@ class CameraManager:
             font_char = ImageFont.load_default()
             font_text = ImageFont.load_default()
             font_sub = ImageFont.load_default()
+
+        # 0. 左上に LED 状態インジケータ（映像読み取り中=緑 / uHand動作中=青）を描画
+        led_is_blue = (state.get("led_color") == "blue")
+        led_bg = (30, 58, 138, 220) if led_is_blue else (6, 78, 59, 220)
+        led_dot = (59, 130, 246) if led_is_blue else (16, 185, 129)
+        led_label = "LED: 青 [uHand 動作中]" if led_is_blue else "LED: 緑 [映像読み取り中]"
+        draw.rounded_rectangle([15, 15, 220, 47], radius=8, fill=led_bg)
+        draw.ellipse([25, 24, 39, 38], fill=led_dot)
+        draw.text((46, 22), led_label, font=font_sub, fill=(255, 255, 255))
 
         # 1. 右上に現在の予測結果をオーバーレイ
         pred_char = state["pred_class"] or "--"
@@ -287,20 +440,65 @@ class CameraManager:
                     except Exception:
                         pass
                     self.cap = None
-                
-                # ビデオファイル入力ソースのチェック
-                if isinstance(self.video_source, str) and os.path.exists(self.video_source):
-                    cap = cv2.VideoCapture(self.video_source)
-                    if cap.isOpened():
-                        self.cap = cap
-                        print(f"動画ファイルの読み込みに成功しました: {self.video_source}")
 
-                # カメラ入力ソースのチェック (フォールバック)
+                # 1. カメラID指定 ("0", "1", "2") または Wi-Fi ストリーム URL ("http://...") または動画ファイル
+                if isinstance(self.video_source, str) and self.video_source.strip():
+                    src = self.video_source.strip()
+                    if src.isdigit():
+                        cam_idx = int(src)
+                        cap = cv2.VideoCapture(cam_idx)
+                        if cap.isOpened():
+                            self.cap = cap
+                            state["camera_id"] = cam_idx
+                            state["camera_source_label"] = f"カメラID:{cam_idx}"
+                            print(f"指定カメラの起動に成功しました (カメラID: {cam_idx})")
+                        else:
+                            cap.release()
+                    elif src.startswith(("http://", "https://", "rtsp://")):
+                        # requestsを使わず、直接OpenCVにURLを渡す
+                        from urllib.parse import urlparse
+                        parsed = urlparse(src)
+                        host = parsed.hostname
+                        port = parsed.port or 80
+                        reachable = False
+                        if host:
+                            try:
+                                with socket.create_connection((host, port), timeout=2.0):
+                                    reachable = True
+                            except Exception:
+                                reachable = False
+                        if reachable:
+                            cap = cv2.VideoCapture(src)
+                            if cap.isOpened():
+                                self.cap = cap
+                                state["camera_source_label"] = f"uHandカメラ ({host})"
+                                if host:
+                                    state["uhand_ip"] = host
+                                print(f"IoTカメラストリーム接続に成功しました: {src}")
+                            else:
+                                cap.release()
+                        else:
+                            print(f"IoTカメラ ({src}) に到達できません。MacのWi-FiをuHandカメラのWi-Fiに切り替えてください（PC内蔵カメラへフォールバックします）。")
+                            self.video_source = None
+                    elif os.path.exists(src):
+                        cap = cv2.VideoCapture(src)
+                        if cap.isOpened():
+                            self.cap = cap
+                            state["camera_source_label"] = os.path.basename(src)
+                            print(f"動画ファイルの読み込みに成功しました: {src}")
+                        else:
+                            cap.release()
+
+                # 2. カメラ入力ソースのチェック (フォールバック)
                 if self.cap is None:
-                    for cam_id in [0, 1, 2]:
+                    pref_id = int(state.get("camera_id") or 0)
+                    search_ids = [pref_id] + [cid for cid in [0, 1, 2] if cid != pref_id]
+                    for cam_id in search_ids:
                         cap = cv2.VideoCapture(cam_id)
                         if cap.isOpened():
                             self.cap = cap
+                            state["camera_id"] = cam_id
+                            state["camera_source_label"] = f"PCカメラ (ID:{cam_id})"
                             print(f"カメラの起動に成功しました (カメラID: {cam_id})")
                             break
                         else:
@@ -314,6 +512,7 @@ class CameraManager:
 
                 self.running = True
                 state["camera_active"] = True
+                set_uhand_led("green")
                 self.thread = threading.Thread(target=self.loop, daemon=True)
                 self.thread.start()
 
@@ -579,6 +778,20 @@ class CameraManager:
                     state["pred_class"] = "--"
                     state["pred_class_jp"] = "--"
                     state["confidence"] = 0.0
+                    # 自動対話モード: 手話入力後に手を下ろして1.8秒経過したら自動でOllama返答＆uHand手話実演
+                    if (
+                        state.get("ollama_auto_reply")
+                        and not state.get("ollama_busy")
+                        and len(str(state.get("text_buffer") or "").strip()) >= 2
+                        and (current_time - self.last_input_time) >= 1.8
+                    ):
+                        buf_text = str(state["text_buffer"]).strip()
+                        self.last_input_time = current_time + 10.0
+                        threading.Thread(
+                            target=trigger_ollama_reply_Pipeline,
+                            args=(buf_text, True),
+                            daemon=True,
+                        ).start()
 
 
                 # --- 録画中のデータ保存 (手が検出されているフレームのみ記録し、空フレーム混入を防止) ---
@@ -898,25 +1111,43 @@ def update_inference_settings(data: dict):
 
 @app.post("/api/settings/video_source")
 async def update_video_source(data: dict):
-    path = data.get("path", "").strip()
+    path = str(data.get("path", "")).strip()
     if path:
-        if not os.path.exists(path):
-            return {"status": "error", "message": f"ファイルが存在しません: {path}"}
+        is_cam_idx = path.isdigit()
+        is_stream_url = path.startswith(("http://", "https://", "rtsp://"))
+        if not is_cam_idx and not is_stream_url and not os.path.exists(path):
+            return {"status": "error", "message": f"指定されたファイルが見つかりません: {path}"}
         camera.video_source = path
-        state["video_source_active"] = True
+        if is_cam_idx:
+            state["camera_id"] = int(path)
+            state["video_source_active"] = False
+        else:
+            state["video_source_active"] = True
     else:
         camera.video_source = None
         state["video_source_active"] = False
     
-    # 動作中の場合はスレッド再起動をかける
-    was_running = camera.running
-    if was_running:
+    # カメラ切り替え時は停止→再起動（未起動時も起動する）
+    if camera.running:
         camera.stop()
-        await asyncio.sleep(0.5)
-        camera.start()
+        await asyncio.sleep(0.4)
+    camera.start()
         
-    source_name = os.path.basename(path) if path else "Webカメラ"
-    return {"status": "success", "message": f"入力ソースを {source_name} に変更しました"}
+    if path.isdigit():
+        source_name = f"カメラID {path}"
+    elif path.startswith(("http://", "https://", "rtsp://")):
+        source_name = f"uHand カメラストリーム ({path})"
+    elif path:
+        source_name = os.path.basename(path)
+    else:
+        source_name = "Webカメラ"
+    if path.startswith(("http://", "https://", "rtsp://")) and camera.video_source is None:
+        return {
+            "status": "error",
+            "message": f"uHandカメラ ({path}) に繋がらないため、PCカメラで起動しました（uHandのWi-Fiに繋いでからもう一度押してください）",
+            "camera_active": camera.running,
+        }
+    return {"status": "success", "message": f"入力ソースを {source_name} に変更しました", "camera_id": state.get("camera_id", 0), "camera_active": camera.running}
 
 
 @app.post("/api/settings/upload_video")
@@ -1111,6 +1342,22 @@ def get_train_stats():
     return {"status": "not_trained", "message": "学習統計データはまだ存在しません。"}
 
 
+@app.get("/api/eval/fewshot")
+def get_fewshot_eval(refresh: bool = False):
+    eval_path = os.path.join(PROCESSED_DATA_DIR, "fewshot_eval_results.json")
+    if refresh or not os.path.exists(eval_path):
+        try:
+            from learning.evaluate_experiments import run_all_evaluations
+            return {"status": "success", "data": run_all_evaluations(RAW_HIRAGANA_DIR)}
+        except Exception as e:
+            return {"status": "error", "message": f"評価エラー: {e}"}
+    try:
+        with open(eval_path, "r", encoding="utf-8") as f:
+            return {"status": "success", "data": json.load(f)}
+    except Exception as e:
+        return {"status": "error", "message": f"読み込みエラー: {e}"}
+
+
 @app.post("/api/vla/quantize")
 def run_vla_quantize(n_clusters: int = 64):
     mode = state["task_mode"]
@@ -1291,6 +1538,71 @@ class UHandSendPayload(BaseModel):
     command: str
 
 
+class OllamaConfigPayload(BaseModel):
+    model: str = "qwen2.5:14b"
+    reply_mode: str = "ollama"
+    auto_reply: bool = False
+
+
+class OllamaDialoguePayload(BaseModel):
+    text: str = ""
+    model: Optional[str] = None
+    reply_mode: Optional[str] = None
+    clear_buffer: bool = False
+
+
+@app.get("/api/ollama/models")
+def get_ollama_models_api():
+    from learning.ollama_dialogue import list_ollama_models
+    models = list_ollama_models()
+    return {
+        "status": "success",
+        "models": models,
+        "selected_model": state.get("ollama_model", "qwen2.5:14b"),
+        "reply_mode": state.get("reply_mode", "ollama"),
+        "auto_reply": state.get("ollama_auto_reply", False),
+    }
+
+
+@app.post("/api/ollama/config")
+def set_ollama_config_api(payload: OllamaConfigPayload):
+    state["ollama_model"] = payload.model.strip() or "qwen2.5:14b"
+    state["reply_mode"] = payload.reply_mode if payload.reply_mode in ("ollama", "pattern") else "ollama"
+    state["ollama_auto_reply"] = payload.auto_reply
+    return {
+        "status": "success",
+        "model": state["ollama_model"],
+        "reply_mode": state["reply_mode"],
+        "auto_reply": state["ollama_auto_reply"],
+    }
+
+
+@app.post("/api/ollama/dialogue")
+def run_ollama_dialogue_api(payload: OllamaDialoguePayload):
+    if payload.model:
+        state["ollama_model"] = payload.model.strip()
+    if payload.reply_mode in ("ollama", "pattern"):
+        state["reply_mode"] = payload.reply_mode
+    input_text = payload.text.strip() or str(state.get("text_buffer") or "").strip()
+    if not input_text:
+        return {
+            "status": "error",
+            "message": "手話で文字を入力するか、テキスト欄に言葉を入力してから実行してください。",
+        }
+    try:
+        rec = trigger_ollama_reply_Pipeline(input_text, clear_after=payload.clear_buffer)
+        return {
+            "status": "success",
+            "message": (
+                f"相手の手話: 「{rec['understood']}」 ➔ Ollama返答: 「{rec['reply_jp']}」\n"
+                f"uHand手話実演: 『{rec['reply_hiragana']}』 ({rec['uhand_command']})"
+            ),
+            "dialogue": rec,
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"Ollama対話エラー: {e}"}
+
+
 @app.post("/api/uhand/config")
 def set_uhand_config(payload: UHandConfigPayload):
     state["uhand_enabled"] = payload.enabled
@@ -1308,10 +1620,90 @@ def set_uhand_config(payload: UHandConfigPayload):
 
 @app.post("/api/uhand/send")
 def send_uhand_cmd_api(payload: UHandSendPayload):
+    set_uhand_led("blue")
     ok = send_uhand_udp(payload.command)
+    threading.Thread(target=_restore_green_led_after, args=(1.2,), daemon=True).start()
     return {
         "status": "success" if ok else "error",
         "message": f"uHand ({state['uhand_ip']}:{state['uhand_port']}) へ '{payload.command}' を送信しました" if ok else "送信に失敗しました",
+    }
+
+
+@app.post("/api/uhand/autoconnect")
+async def autoconnect_uhand_api():
+    """
+    ワンクリックで uHand カメラ (192.168.5.1:81/stream, 192.168.4.1:81/stream 等) と
+    USBシリアルポート (COM* / /dev/cu.usb*) を自動スキャンして最適な接続先へ一括接続する。
+    """
+    from viewer.bridge_vla import detect_uhand_ports
+
+    candidate_streams = [
+        ("192.168.5.1", 81, "http://192.168.5.1:81/stream"),
+        ("192.168.5.1", 80, "http://192.168.5.1/"),
+        ("192.168.4.1", 81, "http://192.168.4.1:81/stream"),
+        ("192.168.4.1", 80, "http://192.168.4.1/"),
+    ]
+
+    found_stream = None
+    found_host = None
+    for host, port, url in candidate_streams:
+        try:
+            with socket.create_connection((host, port), timeout=0.7):
+                found_stream = url
+                found_host = host
+                break
+        except Exception:
+            continue
+
+    serial_ports = detect_uhand_ports()
+
+    if found_stream and found_host:
+        state["uhand_ip"] = found_host
+        state["uhand_enabled"] = True
+        camera.video_source = found_stream
+        state["video_source_active"] = True
+    else:
+        camera.video_source = None
+        state["video_source_active"] = False
+
+    if camera.running:
+        camera.stop()
+        await asyncio.sleep(0.3)
+    camera.start()
+
+    conn_parts = []
+    if found_stream:
+        conn_parts.append(f"Wi-Fiカメラ({found_stream})")
+    else:
+        conn_parts.append(f"PCカメラ(ID:{state.get('camera_id', 0)})")
+
+    if serial_ports:
+        conn_parts.append(f"USBシリアル({serial_ports[0]})")
+        state["uhand_enabled"] = True
+    elif found_host:
+        conn_parts.append(f"Wi-Fi UDP({found_host}:8888)")
+    else:
+        conn_parts.append(f"UDP待機({state['uhand_ip']}:8888)")
+
+    state["uhand_conn_info"] = " / ".join(conn_parts)
+    set_uhand_led("green")
+
+    if found_stream or serial_ports:
+        msg = f"uHand 自動接続成功: {state['uhand_conn_info']}"
+        status = "success"
+    else:
+        msg = f"uHandのWi-Fi(192.168.5.1)またはUSBが未接続のため、PCカメラで起動しました（Wi-FiをuHandに繋ぐと自動で切り替わります）"
+        status = "warning"
+
+    return {
+        "status": status,
+        "message": msg,
+        "camera_active": camera.running,
+        "camera_source_label": state.get("camera_source_label", "PCカメラ"),
+        "uhand_conn_info": state["uhand_conn_info"],
+        "uhand_ip": state["uhand_ip"],
+        "serial_ports": serial_ports,
+        "found_stream": found_stream,
     }
 
 
