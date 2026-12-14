@@ -169,11 +169,14 @@ class PaddedCollatorForActionPrediction:
         if pad_id is not None:
             labels[labels == pad_id] = self.ignore_index
 
-        # プロンプト区間（画像トークン＋指示文）は損失計算から除外
+        # プロンプト区間（画像トークン＋指示文）は損失計算から除外（left/right padding両対応）
+        full_attn = model_inputs["attention_mask"]
         prompt_attn = prompt_inputs["attention_mask"]
         for i in range(len(instances)):
+            non_pad = (full_attn[i] == 1).nonzero(as_tuple=False)
+            start_idx = int(non_pad[0].item()) if len(non_pad) > 0 else 0
             prompt_len = int(prompt_attn[i].sum().item())
-            labels[i, :prompt_len] = self.ignore_index
+            labels[i, start_idx : start_idx + prompt_len] = self.ignore_index
 
         model_inputs["labels"] = labels
         model_inputs["raw_actions"] = torch.tensor(

@@ -4,3 +4,4 @@ peft
 accelerate
 qwen-vl-utils
 safetensors
+torchvision

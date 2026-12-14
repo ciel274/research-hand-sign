@@ -88,7 +88,7 @@ class UHandVLA:
             )
             load_kwargs["device_map"] = "auto"
         else:
-            dtype = torch.bfloat16 if self.device == "cuda" else (torch.float16 if self.device == "mps" else torch.float32)
+            dtype = torch.bfloat16 if self.device in ("cuda", "mps") else torch.float32
             load_kwargs["torch_dtype"] = dtype
 
         self.processor = AutoProcessor.from_pretrained(self.base_model_id)

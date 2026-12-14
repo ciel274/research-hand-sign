@@ -144,13 +144,14 @@ def finetune(cfg: FinetuneConfig) -> Dict[str, Any]:
         )
         load_kwargs["device_map"] = "auto"
     else:
-        load_kwargs["torch_dtype"] = torch.bfloat16 if device == "cuda" else (torch.float16 if device == "mps" else torch.float32)
+        load_kwargs["torch_dtype"] = torch.bfloat16 if device in ("cuda", "mps") else torch.float32
 
     processor = AutoProcessor.from_pretrained(cfg.vla_path)
     vla = Qwen2_5_VLForConditionalGeneration.from_pretrained(cfg.vla_path, **load_kwargs)
     if not use_4bit:
         vla.to(device)
 
+    vla.config.use_cache = False
     if use_4bit:
         vla = prepare_model_for_kbit_training(vla)
 
@@ -166,6 +167,11 @@ def finetune(cfg: FinetuneConfig) -> Dict[str, Any]:
             task_type="CAUSAL_LM",
         )
         vla = get_peft_model(vla, lora_config)
+        if not use_4bit:
+            if hasattr(vla, "enable_input_require_grads"):
+                vla.enable_input_require_grads()
+            if hasattr(vla, "gradient_checkpointing_enable"):
+                vla.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         vla.print_trainable_parameters()
 
     trainable_params = sum(p.numel() for p in vla.parameters() if p.requires_grad)
@@ -232,7 +238,7 @@ def finetune(cfg: FinetuneConfig) -> Dict[str, Any]:
                 optimizer.zero_grad()
                 global_step += 1
 
-                if global_step == 1 or global_step % 10 == 0 or global_step == cfg.max_steps:
+                if global_step == 1 or global_step % 5 == 0 or global_step == cfg.max_steps:
                     metrics = compute_openvla_batch_metrics(
                         outputs.logits,
                         model_batch["labels"],

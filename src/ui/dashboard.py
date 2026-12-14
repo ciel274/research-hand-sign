@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 import mediapipe as mp
 from fastapi import FastAPI, UploadFile, File
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import threading
@@ -126,7 +126,8 @@ state: dict[str, Any] = {
     "led_color": "green",        # "green" (映像読み取り中) または "blue" (uHand動作中)
     "reply_mode": "ollama",      # "ollama" (ローカルLLM) または "pattern" (パターン即答)
     "motion_style": "sign",      # "sign" (五十音指文字で文章返答・標準) / "auto" / "gesture"
-    "ollama_model": "qwen2.5:14b",
+    "sign_speed": 1.0,           # 0.6 (ゆっくり) / 1.0 (普通) / 1.5 (速い)
+    "ollama_model": "auto",      # "auto" = 普段 qwen2.5:7b / 難しい質問だけ qwen2.5:14b へ自動切替
     "ollama_auto_reply": False,
     "ollama_busy": False,
     "ollama_connected": False,
@@ -340,12 +341,9 @@ def play_hand_steps_async(
                 b4 = int(s.get("pinky", 0))
                 wr = int(s.get("wrist", 90))
                 lbl = str(s.get("label") or f"動作 {idx + 1}/{total}")
-                dur = max(0.22, float(s.get("duration_ms", 600)) / 1000.0)
+                speed = max(0.4, min(2.0, float(state.get("sign_speed") or 1.0)))
+                dur = max(0.18, (float(s.get("duration_ms", 600)) / 1000.0) / speed)
 
-                _update_hand_state(
-                    b0, b1, b2, b3, b4, wr,
-                    label=lbl, step_idx=idx + 1, total_steps=total, is_moving=True,
-                )
                 if has_subtitle:
                     sub = dict(state.get("subtitle") or {})
                     if "char_idx" in s:
@@ -355,9 +353,40 @@ def play_hand_steps_async(
                     sub["updated_at"] = time.time()
                     state["subtitle"] = sub
 
-                send_uhand_udp(f"{b0},{b1},{b2},{b3},{b4},{wr}")
+                # 前の姿勢から目標姿勢へ滑らかにイージング補間 (4マイクロステップ)
+                prev = state.get("hand_state") or {}
+                p0 = int(prev.get("thumb", 0))
+                p1 = int(prev.get("index", 0))
+                p2 = int(prev.get("middle", 0))
+                p3 = int(prev.get("ring", 0))
+                p4 = int(prev.get("pinky", 0))
+                pwr = int(prev.get("wrist", 90))
 
-                if _motion_cancel_event.wait(timeout=dur):
+                interp_steps = 4
+                interp_total_sec = min(0.14, dur * 0.32)
+                micro_dt = interp_total_sec / interp_steps
+                for k in range(1, interp_steps + 1):
+                    if _motion_cancel_event.is_set():
+                        break
+                    t = k / float(interp_steps)
+                    # Cubic ease-in-out で機械的なカクつきを抑える
+                    ease = 3 * t * t - 2 * t * t * t
+                    c0 = int(round(p0 + (b0 - p0) * ease))
+                    c1 = int(round(p1 + (b1 - p1) * ease))
+                    c2 = int(round(p2 + (b2 - p2) * ease))
+                    c3 = int(round(p3 + (b3 - p3) * ease))
+                    c4 = int(round(p4 + (b4 - p4) * ease))
+                    cwr = int(round(pwr + (wr - pwr) * ease))
+                    _update_hand_state(
+                        c0, c1, c2, c3, c4, cwr,
+                        label=lbl, step_idx=idx + 1, total_steps=total, is_moving=True,
+                    )
+                    send_uhand_udp(f"{c0},{c1},{c2},{c3},{c4},{cwr}")
+                    if k < interp_steps and _motion_cancel_event.wait(timeout=micro_dt):
+                        break
+
+                hold_sec = max(0.08, dur - interp_total_sec)
+                if _motion_cancel_event.wait(timeout=hold_sec):
                     break
 
             if return_to_open and not _motion_cancel_event.is_set():
@@ -395,8 +424,8 @@ def _refresh_ollama_status_bg():
         models = list_ollama_models(auto_start=True)
         state["ollama_models"] = models
         state["ollama_connected"] = len(models) > 0
-        if models:
-            state["ollama_model"] = pick_best_text_model(str(state.get("ollama_model") or "qwen2.5:14b"), models)
+        if models and str(state.get("ollama_model") or "auto") != "auto":
+            state["ollama_model"] = pick_best_text_model(str(state.get("ollama_model") or "auto"), models)
     except Exception:
         state["ollama_connected"] = False
 
@@ -469,6 +498,8 @@ def trigger_ollama_reply_Pipeline(
             "csv_commands": reply_info.get("csv_commands", []),
             "model": reply_info["model"],
             "used_ollama": reply_info.get("used_ollama", False),
+            "used_web_search": reply_info.get("used_web_search", False),
+            "web_source": reply_info.get("web_source", ""),
             "elapsed_sec": reply_info.get("elapsed_sec", 0.0),
             "timestamp": time.strftime("%H:%M:%S"),
         }
@@ -1992,7 +2023,7 @@ class UHandSendPayload(BaseModel):
 
 
 class OllamaConfigPayload(BaseModel):
-    model: str = "qwen2.5:14b"
+    model: str = "auto"
     reply_mode: str = "ollama"
     motion_style: str = "sign"
     auto_reply: bool = False
@@ -2083,7 +2114,7 @@ def get_ollama_models_api():
 
 @app.post("/api/ollama/config")
 def set_ollama_config_api(payload: OllamaConfigPayload):
-    state["ollama_model"] = payload.model.strip() or "qwen2.5:14b"
+    state["ollama_model"] = payload.model.strip() or "auto"
     state["reply_mode"] = payload.reply_mode if payload.reply_mode in ("ollama", "pattern") else "ollama"
     state["motion_style"] = payload.motion_style if payload.motion_style in ("auto", "sign", "gesture") else "sign"
     state["ollama_auto_reply"] = payload.auto_reply
@@ -2180,10 +2211,78 @@ def clear_subtitle_api():
     return {"status": "success"}
 
 
+# --- VOICEVOX ローカル API (http://127.0.0.1:50021) 音声合成プロキシ ---
+VOICEVOX_BASE_URL = os.environ.get("VOICEVOX_URL", "http://127.0.0.1:50021")
+
+
+class TTSSpeakPayload(BaseModel):
+    text: str
+    speaker: int = 3  # 3: ずんだもん(ノーマル) / 2: 四国めたん / 8: 春日部つむぎ / 13: 青山龍星
+
+
+@app.get("/api/tts/voicevox/status")
+def voicevox_status_api():
+    import urllib.request
+    from learning.ollama_dialogue import _NO_PROXY_OPENER
+    try:
+        req = urllib.request.Request(f"{VOICEVOX_BASE_URL}/speakers", method="GET")
+        with _NO_PROXY_OPENER.open(req, timeout=0.9) as resp:
+            raw_speakers = json.loads(resp.read().decode("utf-8"))
+        speakers = []
+        for sp in raw_speakers:
+            name = sp.get("name", "")
+            for st in sp.get("styles", []):
+                speakers.append({"id": int(st["id"]), "label": f"{name}（{st.get('name', '')}）"})
+        return {"connected": True, "url": VOICEVOX_BASE_URL, "speakers": speakers[:40]}
+    except Exception:
+        return {"connected": False, "url": VOICEVOX_BASE_URL, "speakers": []}
+
+
+@app.post("/api/tts/speak")
+def voicevox_speak_api(payload: TTSSpeakPayload):
+    import urllib.parse
+    import urllib.request
+    from learning.ollama_dialogue import _NO_PROXY_OPENER
+    text = payload.text.strip()
+    if not text:
+        return Response(status_code=400)
+    try:
+        q_url = f"{VOICEVOX_BASE_URL}/audio_query?text={urllib.parse.quote(text)}&speaker={int(payload.speaker)}"
+        q_req = urllib.request.Request(q_url, data=b"", method="POST")
+        with _NO_PROXY_OPENER.open(q_req, timeout=2.5) as q_resp:
+            query_bytes = q_resp.read()
+
+        s_url = f"{VOICEVOX_BASE_URL}/synthesis?speaker={int(payload.speaker)}"
+        s_req = urllib.request.Request(
+            s_url,
+            data=query_bytes,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with _NO_PROXY_OPENER.open(s_req, timeout=6.0) as s_resp:
+            wav_bytes = s_resp.read()
+        return Response(content=wav_bytes, media_type="audio/wav")
+    except Exception:
+        # VOICEVOX 未起動時は 503 を返し、ブラウザ側で Web Speech API へ自動フォールバック
+        return Response(status_code=503)
+
+
 @app.post("/api/hand/stop")
 def stop_hand_motion_api():
     stop_hand_motion(reset_open=True)
     return {"status": "success", "message": "ロボットハンドを停止し、待機状態（パー・LED緑）へ戻しました"}
+
+
+class HandSpeedPayload(BaseModel):
+    speed: float = 1.0  # 0.6 (ゆっくり) / 1.0 (普通) / 1.5 (速い)
+
+
+@app.post("/api/hand/speed")
+def set_hand_speed_api(payload: HandSpeedPayload):
+    spd = max(0.4, min(2.0, float(payload.speed)))
+    state["sign_speed"] = spd
+    label = "ゆっくり" if spd < 0.8 else ("速い" if spd > 1.2 else "普通")
+    return {"status": "success", "speed": spd, "message": f"指文字スピードを「{label}」({spd:.1f}x) に変更しました"}
 
 
 @app.post("/api/hand/preset/{preset_name}")

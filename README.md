@@ -6,16 +6,13 @@
 
 ## 1. まず起動する（いちばん簡単な方法）
 
-初回だけ仮想環境を作ってライブラリを入れます：
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
+**Mac でも Windows でも、ダブルクリックだけで初回セットアップ（`.venv` 作成・依存導入・ローカルLLM `qwen2.5:7b` 取得）からブラウザ起動まで自動で行います。**
 
-2回目以降は **ダブルクリック** で起動できます：
-- **Mac**: `start_mac.command` をダブルクリック（Ollama起動 → サーバー起動 → ブラウザ自動表示）
+- **Mac**: `start_mac.command` をダブルクリック
 - **Windows**: `start_windows.bat` をダブルクリック
+
+> ローカルLLM対話を使う場合は、先に [Ollama](https://ollama.com/) だけインストールしておくと初回起動時に自動で `qwen2.5:7b`（約4.7GB）が入ります（未導入でも「即答モード」でそのまま動きます）。
+> 難しい質問だけ高精度にしたい場合は、追加で `ollama pull qwen2.5:14b` を入れておくと自動切替（普段7B / 難しい質問だけ14B）が効きます。
 
 ブラウザで **http://localhost:8000** が開けばOKです。
 

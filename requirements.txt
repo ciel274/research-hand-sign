@@ -11,4 +11,6 @@ Pillow
 torch
 matplotlib
 pyserial
+pykakasi
+requests
 
