@@ -120,21 +120,53 @@ state: dict[str, Any] = {
     "uhand_enabled": True,
     "uhand_ip": "192.168.5.1",
     "uhand_port": 8888,
-    "uhand_mode": "sign",        # "sign" (認識した文字を送信) または "mirror" (手の曲げ角度をリアルタイム送信)
+    "uhand_mode": "dialogue",    # "dialogue" (LLM返答で動作) / "sign" (認識文字をそのまま連動) / "mirror" (手の曲げをリアルタイム連動)
     "uhand_conn_info": "未確認",
     "camera_source_label": "未起動",
     "led_color": "green",        # "green" (映像読み取り中) または "blue" (uHand動作中)
     "reply_mode": "ollama",      # "ollama" (ローカルLLM) または "pattern" (パターン即答)
+    "motion_style": "sign",      # "sign" (五十音指文字で文章返答・標準) / "auto" / "gesture"
     "ollama_model": "qwen2.5:14b",
     "ollama_auto_reply": False,
     "ollama_busy": False,
+    "ollama_connected": False,
+    "ollama_models": [],
     "last_dialogue": None,
+    "dialogue_history": [],
+    "subtitle": {
+        "visible": False,
+        "dialogue_id": None,
+        "user_text": "",
+        "reply_jp": "",
+        "reply_hiragana": "",
+        "sign_chars": [],
+        "active_char_idx": -1,
+        "active_char_label": "",
+        "is_signing": False,
+        "model": "",
+        "updated_at": 0.0,
+    },
+    "hand_state": {
+        "thumb": 0,
+        "index": 0,
+        "middle": 0,
+        "ring": 0,
+        "pinky": 0,
+        "wrist": 90,
+        "label": "待機中 (パー)",
+        "step_idx": 0,
+        "total_steps": 0,
+        "is_moving": False,
+    },
 }
 
 import socket
 _udp_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 _udp_sock.setblocking(False)
 _serial_conn: Any = None
+_motion_lock = threading.Lock()
+_motion_cancel_event = threading.Event()
+_motion_thread: Optional[threading.Thread] = None
 
 
 class FreshFrameCamera:
@@ -221,45 +253,229 @@ def set_uhand_led(color: str):
     send_uhand_udp(f"led:{c}")
 
 
-def _restore_green_led_after(delay_sec: float):
-    time.sleep(max(0.5, delay_sec))
-    if not state.get("ollama_busy"):
+def _update_hand_state(
+    thumb: int,
+    index: int,
+    middle: int,
+    ring: int,
+    pinky: int,
+    wrist: int = 90,
+    label: str = "",
+    step_idx: int = 0,
+    total_steps: int = 0,
+    is_moving: bool = False,
+):
+    state["hand_state"] = {
+        "thumb": int(max(0, min(100, thumb))),
+        "index": int(max(0, min(100, index))),
+        "middle": int(max(0, min(100, middle))),
+        "ring": int(max(0, min(100, ring))),
+        "pinky": int(max(0, min(100, pinky))),
+        "wrist": int(max(20, min(160, wrist))),
+        "label": label,
+        "step_idx": int(step_idx),
+        "total_steps": int(total_steps),
+        "is_moving": bool(is_moving),
+    }
+
+
+def stop_hand_motion(reset_open: bool = True):
+    """実行中のハンド動作を即座に中断し、必要ならパー(待機姿勢)＋LED緑へ戻す。"""
+    global _motion_thread
+    with _motion_lock:
+        _motion_cancel_event.set()
+        t = _motion_thread
+    if t is not None and t.is_alive() and threading.current_thread() != t:
+        t.join(timeout=1.0)
+    if reset_open:
+        send_uhand_udp("0,0,0,0,0,90")
+        _update_hand_state(0, 0, 0, 0, 0, 90, label="待機中 (パー)", step_idx=0, total_steps=0, is_moving=False)
+        sub = dict(state.get("subtitle") or {})
+        sub["is_signing"] = False
+        sub["active_char_label"] = "停止"
+        state["subtitle"] = sub
         set_uhand_led("green")
 
 
-def trigger_ollama_reply_Pipeline(input_text: str, clear_after: bool = False) -> dict[str, Any]:
-    """認識した手話テキストから Ollama ローカルLLM(またはパターン返答)で返答を生成し、VLAモーション生成＆uHandへ手話コマンドを送信する。"""
+def play_hand_steps_async(
+    steps: list[dict[str, Any]],
+    return_to_open: bool = False,
+    subtitle_info: Optional[dict[str, Any]] = None,
+):
+    """
+    ステップ列 [{label, thumb, index, middle, ring, pinky, wrist, duration_ms, char_idx, display_char}, ...] を
+    バックグラウンドで順番に uHand へ送信し、画面のリアルタイムハンド表示・字幕ハイライトとも完全同期して動かす。
+    """
+    global _motion_thread
+    if not steps:
+        return
+    stop_hand_motion(reset_open=False)
+
+    if subtitle_info is not None:
+        state["subtitle"] = {
+            "visible": True,
+            "dialogue_id": subtitle_info.get("dialogue_id"),
+            "user_text": str(subtitle_info.get("user_text") or ""),
+            "reply_jp": str(subtitle_info.get("reply_jp") or ""),
+            "reply_hiragana": str(subtitle_info.get("reply_hiragana") or ""),
+            "sign_chars": list(subtitle_info.get("sign_chars") or []),
+            "active_char_idx": -1,
+            "active_char_label": "",
+            "is_signing": True,
+            "model": str(subtitle_info.get("model") or ""),
+            "updated_at": time.time(),
+        }
+
+    def _runner(step_list: list[dict[str, Any]], has_subtitle: bool):
+        total = len(step_list)
+        set_uhand_led("blue")
+        try:
+            for idx, s in enumerate(step_list):
+                if _motion_cancel_event.is_set():
+                    break
+                b0 = int(s.get("thumb", 0))
+                b1 = int(s.get("index", 0))
+                b2 = int(s.get("middle", 0))
+                b3 = int(s.get("ring", 0))
+                b4 = int(s.get("pinky", 0))
+                wr = int(s.get("wrist", 90))
+                lbl = str(s.get("label") or f"動作 {idx + 1}/{total}")
+                dur = max(0.22, float(s.get("duration_ms", 600)) / 1000.0)
+
+                _update_hand_state(
+                    b0, b1, b2, b3, b4, wr,
+                    label=lbl, step_idx=idx + 1, total_steps=total, is_moving=True,
+                )
+                if has_subtitle:
+                    sub = dict(state.get("subtitle") or {})
+                    if "char_idx" in s:
+                        sub["active_char_idx"] = int(s["char_idx"])
+                    sub["active_char_label"] = lbl
+                    sub["is_signing"] = True
+                    sub["updated_at"] = time.time()
+                    state["subtitle"] = sub
+
+                send_uhand_udp(f"{b0},{b1},{b2},{b3},{b4},{wr}")
+
+                if _motion_cancel_event.wait(timeout=dur):
+                    break
+
+            if return_to_open and not _motion_cancel_event.is_set():
+                send_uhand_udp("0,0,0,0,0,90")
+                _update_hand_state(0, 0, 0, 0, 0, 90, label="完了 (パー)", step_idx=total, total_steps=total, is_moving=False)
+            else:
+                hs = dict(state["hand_state"])
+                hs["is_moving"] = False
+                if not _motion_cancel_event.is_set():
+                    hs["label"] = f"完了: {hs.get('label', '')}"
+                state["hand_state"] = hs
+
+            if has_subtitle:
+                sub = dict(state.get("subtitle") or {})
+                sub["is_signing"] = False
+                if not _motion_cancel_event.is_set():
+                    sub["active_char_idx"] = len(sub.get("sign_chars") or [])
+                    sub["active_char_label"] = "実演完了"
+                sub["updated_at"] = time.time()
+                state["subtitle"] = sub
+        finally:
+            set_uhand_led("green")
+
+    with _motion_lock:
+        _motion_cancel_event.clear()
+        _motion_thread = threading.Thread(
+            target=_runner, args=(list(steps), subtitle_info is not None), daemon=True
+        )
+        _motion_thread.start()
+
+
+def _refresh_ollama_status_bg():
+    try:
+        from learning.ollama_dialogue import list_ollama_models, pick_best_text_model
+        models = list_ollama_models(auto_start=True)
+        state["ollama_models"] = models
+        state["ollama_connected"] = len(models) > 0
+        if models:
+            state["ollama_model"] = pick_best_text_model(str(state.get("ollama_model") or "qwen2.5:14b"), models)
+    except Exception:
+        state["ollama_connected"] = False
+
+
+def trigger_ollama_reply_Pipeline(
+    input_text: str,
+    clear_after: bool = False,
+    motion_style_override: Optional[str] = None,
+) -> dict[str, Any]:
+    """認識した手話テキスト（または手入力）から Ollama ローカルLLMで返答を考え、それをもとに uHand と画面ハンドを動かす。"""
     state["ollama_busy"] = True
     try:
         from learning.ollama_dialogue import generate_ollama_sign_reply
-        from learning.vla_train_colab import generate_vla_motion
 
         model_name = str(state.get("ollama_model") or "qwen2.5:14b")
         reply_mode = str(state.get("reply_mode") or "ollama")
-        reply_info = generate_ollama_sign_reply(input_text, model_name=model_name, reply_mode=reply_mode)
-        vla_gen = generate_vla_motion(reply_info["reply_hiragana"], n_clusters=64)
-        state["last_recorded_file"] = vla_gen["generated_csv"]
+        motion_style = motion_style_override or str(state.get("motion_style") or "sign")
+        history = list(state.get("dialogue_history") or [])
 
-        # uHand 動作開始 ➔ LEDを青(Blue)に切り替え、手話コマンドを送信
-        set_uhand_led("blue")
-        sent = send_uhand_udp(reply_info["uhand_command"])
-        num_signs = max(1, len(reply_info["uhand_command"].split()))
-        threading.Thread(target=_restore_green_led_after, args=(num_signs * 0.95 + 0.4,), daemon=True).start()
+        reply_info = generate_ollama_sign_reply(
+            input_text,
+            model_name=model_name,
+            reply_mode=reply_mode,
+            motion_style=motion_style,
+            history=history,
+        )
+        state["ollama_connected"] = bool(reply_info.get("used_ollama")) or bool(state.get("ollama_connected"))
+
+        steps = reply_info.get("steps") or []
+        sign_chars = reply_info.get("sign_chars") or []
+        dialogue_id = int(time.time() * 1000)
+
+        # リアルタイムに1ステップずつ uHand + 画面SVGハンド + 字幕を完全同期再生
+        play_hand_steps_async(
+            steps,
+            return_to_open=False,
+            subtitle_info={
+                "dialogue_id": dialogue_id,
+                "user_text": reply_info["understood"],
+                "reply_jp": reply_info["reply_jp"],
+                "reply_hiragana": reply_info.get("reply_reading") or reply_info["reply_hiragana"],
+                "sign_chars": sign_chars,
+                "model": reply_info["model"],
+            },
+        )
+
+        # 3Dビューア用のVLA CSV生成は応答速度を落とさないようバックグラウンドで実行
+        def _gen_vla_bg(hira_text: str):
+            try:
+                from learning.vla_train_colab import generate_vla_motion
+                vla_gen = generate_vla_motion(hira_text, n_clusters=64)
+                state["last_recorded_file"] = vla_gen["generated_csv"]
+            except Exception:
+                pass
+
+        threading.Thread(target=_gen_vla_bg, args=(reply_info["reply_hiragana"],), daemon=True).start()
 
         dialogue_record = {
+            "id": dialogue_id,
             "input_raw": reply_info["input_raw"],
             "understood": reply_info["understood"],
             "reply_jp": reply_info["reply_jp"],
             "reply_hiragana": reply_info["reply_hiragana"],
+            "reply_reading": reply_info.get("reply_reading") or reply_info["reply_hiragana"],
+            "sign_chars": sign_chars,
             "uhand_command": reply_info["uhand_command"],
+            "action_type": reply_info.get("action_type", "sign"),
+            "action_description": reply_info.get("action_description", ""),
+            "steps": steps,
+            "csv_commands": reply_info.get("csv_commands", []),
             "model": reply_info["model"],
-            "token_preview": vla_gen["token_preview"],
-            "bends_percent": vla_gen["bends_percent"],
-            "generated_csv": vla_gen["generated_csv"],
-            "sent_to_uhand": sent,
+            "used_ollama": reply_info.get("used_ollama", False),
+            "elapsed_sec": reply_info.get("elapsed_sec", 0.0),
             "timestamp": time.strftime("%H:%M:%S"),
         }
         state["last_dialogue"] = dialogue_record
+        hist = list(state.get("dialogue_history") or [])
+        hist.append(dialogue_record)
+        state["dialogue_history"] = hist[-20:]
         if clear_after:
             state["text_buffer"] = ""
         return dialogue_record
@@ -405,26 +621,53 @@ class CameraManager:
             fill=status_color,
         )
 
-        # 2. 下部に認識したテキストバッファを表示
+        # 2. 下部にLLM返答字幕（優先）または認識中の文章をオーバーレイ描画
+        sub = state.get("subtitle") or {}
+        sub_reply = str(sub.get("reply_jp") or "")
+        show_sub = bool(sub.get("visible")) and bool(sub_reply) and (
+            bool(sub.get("is_signing")) or (time.time() - float(sub.get("updated_at") or 0.0)) < 15.0
+        )
+        bottom_cursor = h - 12
+
+        if show_sub:
+            sub_h = 62 if sub.get("is_signing") else 42
+            sx1, sy1 = 12, bottom_cursor - sub_h
+            sx2, sy2 = w - 12, bottom_cursor
+            draw.rounded_rectangle([sx1, sy1, sx2, sy2], radius=8, fill=(10, 16, 28, 225))
+            disp_reply = sub_reply if len(sub_reply) <= 22 else sub_reply[:21] + "…"
+            draw.text(
+                (sx1 + 12, sy1 + 8),
+                f"LLM: {disp_reply}",
+                font=font_text,
+                fill=(255, 240, 138),
+            )
+            if sub.get("is_signing"):
+                act_lbl = str(sub.get("active_char_label") or "")
+                hs = state.get("hand_state") or {}
+                step_txt = f"{hs.get('step_idx', 0)}/{hs.get('total_steps', 0)}"
+                draw.text(
+                    (sx1 + 12, sy1 + 36),
+                    f"▶ {act_lbl}  ({step_txt})",
+                    font=font_sub,
+                    fill=(96, 165, 250),
+                )
+            bottom_cursor = sy1 - 6
+
         text_buf = state["text_buffer"]
         if text_buf:
             max_len = 18
             display_text = (
                 text_buf if len(text_buf) <= max_len else "..." + text_buf[-max_len:]
             )
-
-            # 背景ボックス (下部)
-            buf_h = 50
-            buf_x1, buf_y1 = 15, h - buf_h - 15
-            buf_x2, buf_y2 = w - 15, h - 15
+            buf_h = 40
+            buf_x1, buf_y1 = 12, bottom_cursor - buf_h
+            buf_x2, buf_y2 = w - 12, bottom_cursor
             draw.rounded_rectangle(
-                [buf_x1, buf_y1, buf_x2, buf_y2], radius=8, fill=(12, 14, 20, 220)
+                [buf_x1, buf_y1, buf_x2, buf_y2], radius=8, fill=(12, 14, 20, 215)
             )
-
-            # テキスト描画
             draw.text(
-                (buf_x1 + 15, buf_y1 + 10),
-                f"文章: {display_text}",
+                (buf_x1 + 12, buf_y1 + 8),
+                f"認識: {display_text}",
                 font=font_text,
                 fill=(255, 255, 255),
             )
@@ -753,7 +996,13 @@ class CameraManager:
                                     if is_dynamic_sign:
                                         self.last_dynamic_time = current_time
                                     if state.get("uhand_enabled") and state.get("uhand_mode") == "sign":
-                                        send_uhand_udp(consensus_class)
+                                        from learning.ollama_dialogue import SIGN_BEND_TABLE
+                                        if consensus_class in SIGN_BEND_TABLE:
+                                            b = SIGN_BEND_TABLE[consensus_class]
+                                            _update_hand_state(b[0], b[1], b[2], b[3], b[4], 90, label=f"認識連動「{consensus_jp}」", is_moving=False)
+                                            send_uhand_udp(f"{b[0]},{b[1]},{b[2]},{b[3]},{b[4]},90")
+                                        else:
+                                            send_uhand_udp(consensus_class)
                     except Exception as e:
                         print(f"推論エラー: {e}")
 
@@ -769,6 +1018,7 @@ class CameraManager:
                                 int(np.clip(round(ang[k] / 120.0 * 100.0), 0, 100))
                                 for k in ("thumb", "index", "middle", "ring", "pinky")
                             ]
+                            _update_hand_state(bends[0], bends[1], bends[2], bends[3], bends[4], 90, label="リアルタイムミラー中", is_moving=True)
                             send_uhand_udp(f"{bends[0]},{bends[1]},{bends[2]},{bends[3]},{bends[4]},90")
                         except Exception:
                             pass
@@ -816,9 +1066,11 @@ camera = CameraManager()
 
 
 @asynccontextmanager
-async def _lifespan( _app: FastAPI):
-    # 起動時はカメラOFFの状態で待機（Web画面の「カメラを再開」ボタンからいつでもON可能）
+async def _lifespan(_app: FastAPI):
+    # 起動時にバックグラウンドで Ollama 状態とモデル一覧を確認
+    threading.Thread(target=_refresh_ollama_status_bg, daemon=True).start()
     yield
+    stop_hand_motion(reset_open=False)
     camera.stop()
 
 
@@ -1527,6 +1779,207 @@ def run_vla_generate_api(payload: VLAGeneratePayload):
         return {"status": "error", "message": f"VLA生成エラー: {e}"}
 
 
+# --- OpenVLA 互換 LoRA VLA (オンデマンド読込・省メモリ解放対応) ---
+_uhand_vla_instance: Any = None
+VLA_DIR = os.path.join(BASE_DIR, "vla")
+VLA_DATASET_DIR = os.path.join(BASE_DIR, "data", "vla_uhand_jsl")
+VLA_WEIGHTS_DIR = os.path.join(VLA_DIR, "weights")
+
+
+def _unload_ollama_from_ram() -> None:
+    """VLA モデル読み込み前に Ollama のメモリ駐留を解放して RAM 圧迫を防ぐ。"""
+    try:
+        from learning.ollama_dialogue import OLLAMA_BASE_URL, _NO_PROXY_OPENER
+        import urllib.request
+        model_name = str(state.get("ollama_model") or "qwen2.5:14b")
+        req = urllib.request.Request(
+            f"{OLLAMA_BASE_URL}/api/chat",
+            data=json.dumps({"model": model_name, "messages": [], "keep_alive": 0}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with _NO_PROXY_OPENER.open(req, timeout=2.0):
+            pass
+    except Exception:
+        pass
+
+
+@app.get("/api/vla/lora/status")
+def get_vla_lora_status_api():
+    summary_path = os.path.join(VLA_DATASET_DIR, "summary.json")
+    dataset_summary = None
+    if os.path.exists(summary_path):
+        try:
+            with open(summary_path, "r", encoding="utf-8") as f:
+                dataset_summary = json.load(f)
+        except Exception:
+            pass
+
+    latest_path = os.path.join(VLA_WEIGHTS_DIR, "latest_adapter.json")
+    latest_adapter = None
+    if os.path.exists(latest_path):
+        try:
+            with open(latest_path, "r", encoding="utf-8") as f:
+                latest_adapter = json.load(f)
+        except Exception:
+            pass
+
+    adapters: list[str] = []
+    if os.path.isdir(VLA_WEIGHTS_DIR):
+        for entry in sorted(os.listdir(VLA_WEIGHTS_DIR)):
+            full = os.path.join(VLA_WEIGHTS_DIR, entry)
+            if os.path.isdir(full) and os.path.exists(os.path.join(full, "adapter_config.json")):
+                adapters.append(entry)
+
+    deps_ok = True
+    missing_deps: list[str] = []
+    for pkg in ("transformers", "peft"):
+        try:
+            __import__(pkg)
+        except ImportError:
+            deps_ok = False
+            missing_deps.append(pkg)
+
+    return {
+        "status": "success",
+        "dataset_ready": dataset_summary is not None,
+        "dataset_summary": dataset_summary,
+        "latest_adapter": latest_adapter,
+        "adapters": adapters,
+        "deps_ok": deps_ok,
+        "missing_deps": missing_deps,
+        "loaded_in_ram": bool(_uhand_vla_instance is not None and _uhand_vla_instance.is_loaded),
+    }
+
+
+@app.post("/api/vla/lora/prepare_dataset")
+def prepare_vla_lora_dataset_api():
+    try:
+        if VLA_DIR not in sys.path:
+            sys.path.insert(0, VLA_DIR)
+        scripts_dir = os.path.join(VLA_DIR, "vla-scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from prepare_dataset import build_vla_dataset
+        summary = build_vla_dataset(raw_dir=RAW_HIRAGANA_DIR, out_dir=VLA_DATASET_DIR)
+        return {
+            "status": "success",
+            "message": (
+                f"OpenVLA互換データセットを生成しました "
+                f"({summary['num_classes']}文字 / 学習{summary['train_all']}件 / "
+                f"1-shot:{summary['fewshot_1']}・3-shot:{summary['fewshot_3']}・5-shot:{summary['fewshot_5']} / テスト{summary['test']}件)"
+            ),
+            "summary": summary,
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"データセット生成エラー: {e}"}
+
+
+class VLALoraPredictPayload(BaseModel):
+    adapter_name: Optional[str] = None
+    instruction: str = "この日本手話（指文字）を認識し、uHandで同じ指文字を再現してください。"
+
+
+@app.post("/api/vla/lora/predict")
+def predict_vla_lora_api(payload: Optional[VLALoraPredictPayload] = None):
+    """現在のカメラ手話骨格（またはテスト画像）を OpenVLA 互換 LoRA モデルで推論し uHand を動かす。"""
+    global _uhand_vla_instance
+    try:
+        if VLA_DIR not in sys.path:
+            sys.path.insert(0, VLA_DIR)
+        from modeling_uhand_vla import DEFAULT_BASE_VLM, UHandVLA
+
+        adapter_dir: Optional[str] = None
+        base_model_id = DEFAULT_BASE_VLM
+        if payload and payload.adapter_name:
+            cand = os.path.join(VLA_WEIGHTS_DIR, payload.adapter_name)
+            if os.path.isdir(cand):
+                adapter_dir = cand
+        if adapter_dir is None:
+            latest_path = os.path.join(VLA_WEIGHTS_DIR, "latest_adapter.json")
+            if os.path.exists(latest_path):
+                with open(latest_path, "r", encoding="utf-8") as f:
+                    meta = json.load(f)
+                cand = meta.get("adapter_dir")
+                if cand and os.path.isdir(cand):
+                    adapter_dir = cand
+                base_model_id = str(meta.get("base_model_id") or DEFAULT_BASE_VLM)
+
+        # RAM 圧迫を避けるため Ollama 側を一度解放してからロード
+        _unload_ollama_from_ram()
+
+        if _uhand_vla_instance is None or _uhand_vla_instance.adapter_dir != adapter_dir:
+            if _uhand_vla_instance is not None:
+                _uhand_vla_instance.unload()
+            _uhand_vla_instance = UHandVLA(
+                base_model_id=base_model_id,
+                adapter_dir=adapter_dir,
+                stats_path=VLA_DATASET_DIR if os.path.exists(os.path.join(VLA_DATASET_DIR, "dataset_statistics.json")) else None,
+            )
+
+        # 現在のカメラの骨格履歴があれば骨格画像を生成、なければテスト画像1枚目をフォールバック
+        pil_img = None
+        if hasattr(camera, "raw_history") and camera.raw_history:
+            scripts_dir = os.path.join(VLA_DIR, "vla-scripts")
+            if scripts_dir not in sys.path:
+                sys.path.insert(0, scripts_dir)
+            from prepare_dataset import render_skeleton_image
+            seq = np.array([item[0] for item in camera.raw_history], dtype=np.float32)
+            pil_img = render_skeleton_image(seq, size=224)
+        else:
+            test_jsonl = os.path.join(VLA_DATASET_DIR, "test.jsonl")
+            if os.path.exists(test_jsonl):
+                with open(test_jsonl, "r", encoding="utf-8") as f:
+                    first = json.loads(f.readline())
+                pil_img = Image.open(os.path.join(VLA_DATASET_DIR, first["image"])).convert("RGB")
+
+        if pil_img is None:
+            return {"status": "error", "message": "入力画像がありません。カメラに手を映すか、先にデータセットを生成してください。"}
+
+        inst = payload.instruction if payload else "この日本手話（指文字）を認識し、uHandで同じ指文字を再現してください。"
+        pred = _uhand_vla_instance.predict_sign_dialogue_and_action(pil_img, instruction=inst)
+        act = pred["action"]
+        step = {
+            "label": f"VLA推論「{pred['pred_kana'] or '?'}」",
+            "thumb": int(round(act[0])),
+            "index": int(round(act[1])),
+            "middle": int(round(act[2])),
+            "ring": int(round(act[3])),
+            "pinky": int(round(act[4])),
+            "wrist": int(round(act[5])),
+            "duration_ms": 900,
+        }
+        play_hand_steps_async(
+            [step],
+            return_to_open=False,
+            subtitle_info={
+                "dialogue_id": None,
+                "user_text": "カメラ手話入力",
+                "reply_jp": f"VLA判定: 「{pred['pred_kana'] or '未判定'}」 → uHand動作出力",
+                "reply_hiragana": pred["pred_kana"],
+                "sign_chars": [],
+                "model": f"UHandVLA ({os.path.basename(adapter_dir) if adapter_dir else '0-shot'})",
+            },
+        )
+        return {
+            "status": "success",
+            "message": f"VLA推論完了: 手話=「{pred['pred_kana'] or '?'}」 / uHand={pred['uhand_csv']}",
+            "prediction": pred,
+        }
+    except Exception as e:
+        return {"status": "error", "message": f"VLA推論エラー: {e}"}
+
+
+@app.post("/api/vla/lora/unload")
+def unload_vla_lora_api():
+    """VLA モデルを RAM / MPS から完全にアンロードする。"""
+    global _uhand_vla_instance
+    if _uhand_vla_instance is not None:
+        _uhand_vla_instance.unload()
+        _uhand_vla_instance = None
+    return {"status": "success", "message": "VLAモデルをアンロードし、RAMを解放しました"}
+
+
 class UHandConfigPayload(BaseModel):
     enabled: bool = False
     ip: str = "192.168.4.1"
@@ -1541,6 +1994,7 @@ class UHandSendPayload(BaseModel):
 class OllamaConfigPayload(BaseModel):
     model: str = "qwen2.5:14b"
     reply_mode: str = "ollama"
+    motion_style: str = "sign"
     auto_reply: bool = False
 
 
@@ -1548,7 +2002,8 @@ class OllamaDialoguePayload(BaseModel):
     text: str = ""
     model: Optional[str] = None
     reply_mode: Optional[str] = None
-    clear_buffer: bool = False
+    motion_style: Optional[str] = None
+    clear_buffer: bool = True
 
 
 class OllamaFingerPayload(BaseModel):
@@ -1556,26 +2011,48 @@ class OllamaFingerPayload(BaseModel):
     model: Optional[str] = None
 
 
-def _execute_finger_steps_on_uhand(steps: list[dict[str, int]]):
-    """LLMが生成した指曲げステップ列を順番に uHand へ送信して動かす（動作中はLED青、完了後に緑）"""
-    state["ollama_busy"] = True
-    try:
-        set_uhand_led("blue")
-        for s in steps:
-            cmd = f"{s['thumb']},{s['index']},{s['middle']},{s['ring']},{s['pinky']},{s['wrist']}"
-            send_uhand_udp(cmd)
-            time.sleep(max(0.25, s.get("duration_ms", 650) / 1000.0))
-    finally:
-        state["ollama_busy"] = False
-        set_uhand_led("green")
-
-
 @app.post("/api/ollama/finger_control")
 def run_ollama_finger_control_api(payload: OllamaFingerPayload):
     from learning.ollama_dialogue import generate_ollama_finger_motion
     model_name = payload.model or str(state.get("ollama_model") or "qwen2.5:14b")
     res = generate_ollama_finger_motion(payload.instruction, model_name=model_name)
-    threading.Thread(target=_execute_finger_steps_on_uhand, args=(res["steps"],), daemon=True).start()
+    dialogue_id = int(time.time() * 1000)
+    play_hand_steps_async(
+        res["steps"],
+        return_to_open=False,
+        subtitle_info={
+            "dialogue_id": dialogue_id,
+            "user_text": res["instruction"],
+            "reply_jp": res.get("reply_jp") or res["description"],
+            "reply_hiragana": "",
+            "sign_chars": [],
+            "model": res["model"],
+        },
+    )
+
+    dialogue_record = {
+        "id": dialogue_id,
+        "input_raw": res["instruction"],
+        "understood": res["instruction"],
+        "reply_jp": res.get("reply_jp") or res["description"],
+        "reply_hiragana": "",
+        "reply_reading": "",
+        "sign_chars": [],
+        "uhand_command": " / ".join(res["csv_commands"]),
+        "action_type": "gesture",
+        "action_description": res["description"],
+        "steps": res["steps"],
+        "csv_commands": res["csv_commands"],
+        "model": res["model"],
+        "used_ollama": res.get("used_ollama", False),
+        "elapsed_sec": res.get("elapsed_sec", 0.0),
+        "timestamp": time.strftime("%H:%M:%S"),
+    }
+    state["last_dialogue"] = dialogue_record
+    hist = list(state.get("dialogue_history") or [])
+    hist.append(dialogue_record)
+    state["dialogue_history"] = hist[-20:]
+
     return {
         "status": "success",
         "message": (
@@ -1583,18 +2060,23 @@ def run_ollama_finger_control_api(payload: OllamaFingerPayload):
             f"送信コマンド ({len(res['csv_commands'])}ステップ): {' ➔ '.join(res['csv_commands'])}"
         ),
         "result": res,
+        "dialogue": dialogue_record,
     }
 
 
 @app.get("/api/ollama/models")
 def get_ollama_models_api():
     from learning.ollama_dialogue import list_ollama_models
-    models = list_ollama_models()
+    models = list_ollama_models(auto_start=True)
+    state["ollama_models"] = models
+    state["ollama_connected"] = len(models) > 0
     return {
         "status": "success",
+        "connected": len(models) > 0,
         "models": models,
         "selected_model": state.get("ollama_model", "qwen2.5:14b"),
         "reply_mode": state.get("reply_mode", "ollama"),
+        "motion_style": state.get("motion_style", "sign"),
         "auto_reply": state.get("ollama_auto_reply", False),
     }
 
@@ -1603,11 +2085,13 @@ def get_ollama_models_api():
 def set_ollama_config_api(payload: OllamaConfigPayload):
     state["ollama_model"] = payload.model.strip() or "qwen2.5:14b"
     state["reply_mode"] = payload.reply_mode if payload.reply_mode in ("ollama", "pattern") else "ollama"
+    state["motion_style"] = payload.motion_style if payload.motion_style in ("auto", "sign", "gesture") else "sign"
     state["ollama_auto_reply"] = payload.auto_reply
     return {
         "status": "success",
         "model": state["ollama_model"],
         "reply_mode": state["reply_mode"],
+        "motion_style": state["motion_style"],
         "auto_reply": state["ollama_auto_reply"],
     }
 
@@ -1618,6 +2102,10 @@ def run_ollama_dialogue_api(payload: OllamaDialoguePayload):
         state["ollama_model"] = payload.model.strip()
     if payload.reply_mode in ("ollama", "pattern"):
         state["reply_mode"] = payload.reply_mode
+    if payload.motion_style in ("auto", "sign", "gesture"):
+        state["motion_style"] = payload.motion_style
+
+    used_camera_buf = not bool(payload.text.strip())
     input_text = payload.text.strip() or str(state.get("text_buffer") or "").strip()
     if not input_text:
         return {
@@ -1625,12 +2113,16 @@ def run_ollama_dialogue_api(payload: OllamaDialoguePayload):
             "message": "手話で文字を入力するか、テキスト欄に言葉を入力してから実行してください。",
         }
     try:
-        rec = trigger_ollama_reply_Pipeline(input_text, clear_after=payload.clear_buffer)
+        rec = trigger_ollama_reply_Pipeline(
+            input_text,
+            clear_after=(payload.clear_buffer and used_camera_buf),
+            motion_style_override=payload.motion_style,
+        )
         return {
             "status": "success",
             "message": (
-                f"相手の手話: 「{rec['understood']}」 ➔ Ollama返答: 「{rec['reply_jp']}」\n"
-                f"uHand手話実演: 『{rec['reply_hiragana']}』 ({rec['uhand_command']})"
+                f"相手: 「{rec['understood']}」 ➔ 返答: 「{rec['reply_jp']}」\n"
+                f"動作: {rec['action_description']}"
             ),
             "dialogue": rec,
         }
@@ -1638,12 +2130,111 @@ def run_ollama_dialogue_api(payload: OllamaDialoguePayload):
         return {"status": "error", "message": f"Ollama対話エラー: {e}"}
 
 
+@app.post("/api/dialogue/replay/{dialogue_id}")
+def replay_dialogue_motion_api(dialogue_id: int):
+    for rec in reversed(state.get("dialogue_history") or []):
+        if rec.get("id") == dialogue_id:
+            steps = rec.get("steps") or []
+            if steps:
+                play_hand_steps_async(
+                    steps,
+                    return_to_open=False,
+                    subtitle_info={
+                        "dialogue_id": rec.get("id"),
+                        "user_text": rec.get("understood") or rec.get("input_raw") or "",
+                        "reply_jp": rec.get("reply_jp") or "",
+                        "reply_hiragana": rec.get("reply_reading") or rec.get("reply_hiragana") or "",
+                        "sign_chars": rec.get("sign_chars") or [],
+                        "model": rec.get("model") or "",
+                    },
+                )
+                return {"status": "success", "message": f"「{rec.get('reply_jp', '')}」の動きを再生しました"}
+    return {"status": "error", "message": "該当する動作ログが見つかりません"}
+
+
+@app.post("/api/dialogue/clear")
+def clear_dialogue_history_api():
+    state["dialogue_history"] = []
+    state["last_dialogue"] = None
+    state["subtitle"] = {
+        "visible": False,
+        "dialogue_id": None,
+        "user_text": "",
+        "reply_jp": "",
+        "reply_hiragana": "",
+        "sign_chars": [],
+        "active_char_idx": -1,
+        "active_char_label": "",
+        "is_signing": False,
+        "model": "",
+        "updated_at": 0.0,
+    }
+    return {"status": "success"}
+
+
+@app.post("/api/subtitle/clear")
+def clear_subtitle_api():
+    sub = dict(state.get("subtitle") or {})
+    sub["visible"] = False
+    state["subtitle"] = sub
+    return {"status": "success"}
+
+
+@app.post("/api/hand/stop")
+def stop_hand_motion_api():
+    stop_hand_motion(reset_open=True)
+    return {"status": "success", "message": "ロボットハンドを停止し、待機状態（パー・LED緑）へ戻しました"}
+
+
+@app.post("/api/hand/preset/{preset_name}")
+def run_hand_preset_api(preset_name: str):
+    from learning.ollama_dialogue import GESTURE_PRESETS, build_sign_steps_from_hiragana
+    if preset_name == "demo":
+        steps, sign_chars = build_sign_steps_from_hiragana("あいうえお")
+        play_hand_steps_async(
+            steps,
+            return_to_open=True,
+            subtitle_info={
+                "dialogue_id": None,
+                "user_text": "デモ実演",
+                "reply_jp": "あ・い・う・え・お",
+                "reply_hiragana": "あいうえお",
+                "sign_chars": sign_chars,
+                "model": "五十音デモ",
+            },
+        )
+        return {"status": "success", "message": "「あ・い・う・え・お」を順番に実演します"}
+    if preset_name in GESTURE_PRESETS:
+        play_hand_steps_async(GESTURE_PRESETS[preset_name], return_to_open=False)
+        return {"status": "success", "message": f"動作プリセット '{preset_name}' を実行しました"}
+    return {"status": "error", "message": f"不明なプリセット: {preset_name}"}
+
+
+@app.get("/api/system/health")
+def get_system_health_api():
+    from viewer.bridge_vla import detect_uhand_ports
+    ports = detect_uhand_ports()
+    return {
+        "ollama_connected": state.get("ollama_connected", False),
+        "ollama_model": state.get("ollama_model", "qwen2.5:14b"),
+        "ollama_models": state.get("ollama_models", []),
+        "camera_active": state.get("camera_active", False),
+        "camera_source_label": state.get("camera_source_label", "未起動"),
+        "uhand_ip": state.get("uhand_ip", "192.168.5.1"),
+        "uhand_port": state.get("uhand_port", 8888),
+        "uhand_mode": state.get("uhand_mode", "dialogue"),
+        "uhand_conn_info": state.get("uhand_conn_info", "未確認"),
+        "serial_ports": ports,
+        "led_color": state.get("led_color", "green"),
+    }
+
+
 @app.post("/api/uhand/config")
 def set_uhand_config(payload: UHandConfigPayload):
     state["uhand_enabled"] = payload.enabled
-    state["uhand_ip"] = payload.ip.strip() or "192.168.4.1"
+    state["uhand_ip"] = payload.ip.strip() or "192.168.5.1"
     state["uhand_port"] = payload.port or 8888
-    state["uhand_mode"] = payload.mode if payload.mode in ("sign", "mirror") else "sign"
+    state["uhand_mode"] = payload.mode if payload.mode in ("dialogue", "sign", "mirror") else "dialogue"
     return {
         "status": "success",
         "enabled": state["uhand_enabled"],
@@ -1655,12 +2246,36 @@ def set_uhand_config(payload: UHandConfigPayload):
 
 @app.post("/api/uhand/send")
 def send_uhand_cmd_api(payload: UHandSendPayload):
-    set_uhand_led("blue")
-    ok = send_uhand_udp(payload.command)
-    threading.Thread(target=_restore_green_led_after, args=(1.2,), daemon=True).start()
+    from learning.ollama_dialogue import GESTURE_PRESETS, SIGN_BEND_TABLE, build_sign_steps_from_hiragana, ROMAJI_TO_KANA_MAP
+    cmd = payload.command.strip()
+    low = cmd.lower()
+    if low == "demo":
+        steps, sign_chars = build_sign_steps_from_hiragana("あいうえお")
+        play_hand_steps_async(
+            steps,
+            return_to_open=True,
+            subtitle_info={
+                "dialogue_id": None,
+                "user_text": "デモ実演",
+                "reply_jp": "あ・い・う・え・お",
+                "reply_hiragana": "あいうえお",
+                "sign_chars": sign_chars,
+                "model": "五十音デモ",
+            },
+        )
+        return {"status": "success", "message": "あ〜おデモを実演します"}
+    if low in GESTURE_PRESETS:
+        play_hand_steps_async(GESTURE_PRESETS[low], return_to_open=False)
+        return {"status": "success", "message": f"uHand へ '{cmd}' を実行しました"}
+    if low in SIGN_BEND_TABLE:
+        b = SIGN_BEND_TABLE[low]
+        kana = ROMAJI_TO_KANA_MAP.get(low, cmd)
+        play_hand_steps_async([{"label": f"指文字「{kana}」", "thumb": b[0], "index": b[1], "middle": b[2], "ring": b[3], "pinky": b[4], "wrist": 90, "duration_ms": 800}], return_to_open=False)
+        return {"status": "success", "message": f"指文字「{kana}」を実演しました"}
+    ok = send_uhand_udp(cmd)
     return {
         "status": "success" if ok else "error",
-        "message": f"uHand ({state['uhand_ip']}:{state['uhand_port']}) へ '{payload.command}' を送信しました" if ok else "送信に失敗しました",
+        "message": f"uHand ({state['uhand_ip']}:{state['uhand_port']}) へ '{cmd}' を送信しました" if ok else "送信に失敗しました",
     }
 
 

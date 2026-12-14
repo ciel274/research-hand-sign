@@ -1,110 +1,75 @@
-# 手話認識 & VLA 実験リポジトリ
+# 手話対話 ＆ uHand VLA リポジトリ
 
-カメラ（MediaPipe）で手話の手の動きを録画・認識し、少ないデータ（1動作 5〜10回）で VLA（Vision-Language-Action）モデルやロボットハンド（uHand）に手話動作を覚えさせるためのプログラムです。
-
----
-
-## やりたいこと（研究の目的）
-
-従来の手話研究は「カメラで手話を読み取るモデル」と「手話を表現する（アバターやロボットを動かす）モデル」が別々に作られることが多いです。
-このプロジェクトでは、以下の流れを1つにつなげることを目指しています。
-
-1. **人間の手話をカメラで読み取る**（MediaPipe + SVM でリアルタイム認識）
-2. **少ないお手本データから手話の動きを学習する**（正規化 + ポーズのトークン化 + OpenVLA の LoRA 学習）
-3. **学習した手話の動きを 3D ビューアやロボットハンド（uHand）で再現する**
+カメラで手話（五十音指文字）を読み取り、ローカルLLM（Ollama）や OpenVLA 互換の VLA モデルで返答・動作を作ってロボットハンド（uHand）を動かすプロジェクトです。
 
 ---
 
-## セットアップ & 起動
+## 1. まず起動する（いちばん簡単な方法）
 
+初回だけ仮想環境を作ってライブラリを入れます：
 ```bash
-# 仮想環境の作成・有効化（初回のみ）
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-
-# ツール（Web画面）の起動
-source .venv/bin/activate
-python src/ui/dashboard.py
 ```
 
-起動したらブラウザで **http://localhost:8000** を開きます。
+2回目以降は **ダブルクリック** で起動できます：
+- **Mac**: `start_mac.command` をダブルクリック（Ollama起動 → サーバー起動 → ブラウザ自動表示）
+- **Windows**: `start_windows.bat` をダブルクリック
+
+ブラウザで **http://localhost:8000** が開けばOKです。
 
 ---
 
-## 普段のつかいかた
+## 2. メンバーが普段さわるのは、実質この4つだけ
 
-### 1. 手話データの録画
-1. 右側のパネルで **「五十音（指文字）」** または **「単語（両手）」** を選ぶ
-2. 録画したい文字をクリック（左にお手本イラストが出ます。「動」マーク付きは動かす手話）
-3. カメラに手を出して **`Space` キー** で録画開始 → もう一度 **`Space` キー** で停止・保存
-   - 失敗したときは **`D` キー** で直前の録画をすぐ消せます
-   - 1つの文字につき **5〜10回** ほど録画するのが目安です
+ファイルが増えていますが、**日常の開発や実験で触るのは基本ここだけ**です。
 
-### 2. モデルの更新（手話認識に反映）
-- 画面右上の **「モデルを更新」** ボタンを押すだけでOKです
-- 自動で「動いていない無駄フレームの削除 → 座標の正規化 → SVM再学習 → モデル再読み込み」が走り、すぐ左下のリアルタイム認識に反映されます
-
-### 3. VLA 学習用データの書き出し（Colab用）
-「学習・データ出力」タブの下部にある **「VLA用データ出力」** で以下を実行します。
-1. **ポーズ分類を作成 (K-Means)**：手の形を K 個（標準 64 個）のポーズ番号 `<pose_0>`〜`<pose_63>` に変換する辞書を作る
-2. **JSONL出力**：Colab（OpenVLA）で読み込める形式（`data/processed/vla_discrete_64.jsonl` など）を書き出す
-
-Colab での学習手順は [docs/colab_setup_guide.md](docs/colab_setup_guide.md) にまとめています。
+| やりたいこと | 見るファイル |
+|---|---|
+| Web画面の見た目・ボタン・字幕を変える | `src/ui/templates/index.html` |
+| カメラ・手話認識・uHand送信の動作を変える | `src/ui/dashboard.py` |
+| ローカルLLM（Ollama）の返答・五十音変換を変える | `src/learning/ollama_dialogue.py` |
+| uHand（Arduino）側の動き・LED・Wi-Fiを変える | `arduino/uhand_receiver/uhand_receiver.ino` |
 
 ---
 
-## 3Dビューアと uHand（ロボットハンド）連携
+## 3. OpenVLA 互換 LoRA 実験を回すとき（Colab Pro / Mac）
 
-### 3Dで録画データや生成モーションを見る
-Web画面右上の「3D表示」、またはターミナルから起動できます。
+VLA 本体のコードは、本家 OpenVLA と同じ構造で `vla/` フォルダに隔離してあります（普段の画面操作には影響しません）。
 
-```bash
-python src/viewer/hand_viewer.py
-python src/viewer/hand_viewer.py data/raw/hiragana/sign_language_a_1.csv
-```
-- `Space`: 再生/停止、`← / →`: コマ送り、`T`: 人差し指の軌跡表示、ドラッグで視点回転
-
-### uHand（ロボットハンド）とつなげる仕組み
-`src/viewer/bridge_vla.py` が「MediaPipe / VLA の手の座標」と「uHand のサーボ制御信号」をつなぐ変換ブリッジになっています。
-
-```text
-[MediaPipe / VLA出力 (21点の3D座標)]
-   ↓ compute_finger_flexion_angles()
-[親指〜小指の曲がり角度 (0°〜180°)]
-   ↓ generate_uhand_command()
-[uHand シリアルコマンド (例: #001P1500#002P1800...T0100!)]
-   ↓ USBシリアル通信 (pyserial)
-[uHand 実機が同じ指の形・手話動作を再現]
-```
-
-コマンド出力のテスト：
-```bash
-# JSONLデータから uHand 用の制御コマンド列を生成して確認
-python src/viewer/bridge_vla.py --jsonl data/processed/vla_discrete_64.jsonl --index 0 --uhand --preview
-```
+- **本家 OpenVLA との違いを見る**: [vla/OPENVLA_DIFF.md](vla/OPENVLA_DIFF.md)
+- **Colab Pro で 0/1/3/5-shot 学習＆グラフ出力する**: [vla/notebooks/train_uhand_vla_colab.ipynb](vla/notebooks/train_uhand_vla_colab.ipynb) を開いて上から実行するだけ
+- **学習した LoRA を Mac で使う**: Colab から落ちた LoRA フォルダ（約30〜60MB）を `vla/weights/` に置くと、Web画面の「学習・精度」タブから推論できます（普段は RAM を使いません）
 
 ---
 
-## フォルダ構成メモ
+## 4. 全体のフォルダマップ（迷ったとき用）
 
 ```text
 research-hand-sign/
-├── data/
-│   ├── raw/                  録画した生CSV（hiragana/, words/）※Git管理外
-│   ├── processed/            正規化済みCSV・VLA学習用JSONL
-│   └── custom_words.json     追加した単語リスト
-├── docs/                     Colab手順・設計メモ
-└── src/
-    ├── ui/dashboard.py       Web画面・カメラ推論サーバー（FastAPI）
-    ├── learning/
-    │   ├── preprocess.py     不要フレーム削除・正規化・動き特徴量の計算
-    │   ├── model.py          SVM / MLP モデル定義
-    │   ├── train.py          学習・精度評価
-    │   ├── quantizer.py      手の形をポーズ番号（トークン）に変換
-    │   ├── vla_dataset.py    VLA用 JSONL の書き出し
-    │   └── weights/          学習済みモデル（※Git管理外）
-    └── viewer/
-        ├── hand_viewer.py    3D骨格ビューア
-        └── bridge_vla.py     VLA / 座標データ → uHand 制御コマンド変換
+├── start_mac.command / start_windows.bat   # ダブルクリック起動スクリプト
+├── README.md                               # このメモ
+│
+├── src/                                    # 【普段使うアプリ本体】
+│   ├── ui/                                 # Web画面 (dashboard.py / templates/index.html)
+│   ├── learning/                           # 手話認識(SVM)・前処理・Ollama対話
+│   ├── viewer/                             # 3D骨格ビューア (hand_viewer.py) & uHand変換 (bridge_vla.py)
+│   └── perception/                         # 単体カメラ確認用の補助スクリプト（普段触らなくてOK）
+│
+├── vla/                                    # 【OpenVLA 互換の VLA 研究用】（詳細は vla/README.md）
+│   ├── OPENVLA_DIFF.md                     # 本家 OpenVLA からの変更点まとめ
+│   ├── notebooks/                          # Colab Pro 実行ノートブック
+│   ├── prismatic/vla/                      # ActionTokenizer・正規化・Dataset（本家互換階層）
+│   └── vla-scripts/                        # データ生成・LoRA学習・少数データ評価
+│
+├── arduino/uhand_receiver/                 # 【ロボット実機用】uHand に書き込む .ino
+├── data/                                   # 録画CSV・処理済みデータ（大きい出力はGit管理外）
+└── docs/                                   # 実験結果グラフ・設計メモ
 ```
+
+### 普段の操作メモ（Web画面）
+- **対話・ロボットタブ（初期画面）**: カメラ手話またはテキスト入力 → Enter でローカルLLMが返答し、上部字幕＋右下ハンド＋uHand実機が五十音で動きます
+- **データ収集タブ**: 文字を選んで `Space` で録画開始/停止、`D` で直前取消 → 「モデルを更新」で即反映
+- **学習・精度タブ**: 1回/2回/3回の精度比較表、OpenVLA互換データセット生成・VLA推論（RAMアンロード付き）
+- **接続・設定タブ**: Ollamaモデル切替、uHand IP/モード設定、カメラ切替、認識感度スライダー

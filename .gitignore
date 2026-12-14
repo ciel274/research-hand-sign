@@ -19,6 +19,8 @@ data/processed/*.csv
 # Large model weights (saved in joblib/pytorch formats)
 src/learning/weights/*.joblib
 src/learning/weights/*.pt
+vla/weights/
+data/vla_uhand_jsl/
 
 # Root weights and plot results
 *.pt

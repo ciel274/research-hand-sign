@@ -3,31 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>手話データ作成・認識</title>
+    <title>手話対話・uHand操作</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-base: #0f141c;
-            --bg-surface: #18202c;
-            --bg-surface-elevated: #212c3d;
-            --bg-input: #121824;
-            --border: #2b384e;
-            --border-focus: #4b6cb7;
-            --text-primary: #e6edf3;
-            --text-secondary: #94a3b8;
+            --bg-base: #0d121a;
+            --bg-surface: #161e2b;
+            --bg-surface-elevated: #1e293b;
+            --bg-input: #101722;
+            --border: #2a374d;
+            --border-focus: #4f7df3;
+            --text-primary: #e8eef6;
+            --text-secondary: #9aa9be;
             --text-muted: #64748b;
             --primary: #3b82f6;
             --primary-hover: #2563eb;
             --success: #10b981;
             --warning: #f59e0b;
             --danger: #ef4444;
+            --bubble-user: #2563eb;
+            --bubble-ai: #1e293b;
             --font-sans: 'Noto Sans JP', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
             --radius-sm: 4px;
-            --radius-md: 6px;
-            --radius-lg: 8px;
+            --radius-md: 7px;
+            --radius-lg: 10px;
         }
 
         html[data-theme="light"] {
@@ -39,12 +41,14 @@
             --border-focus: #3b82f6;
             --text-primary: #0f172a;
             --text-secondary: #475569;
-            --text-muted: #94a3b8;
+            --text-muted: #64748b;
             --primary: #2563eb;
             --primary-hover: #1d4ed8;
             --success: #059669;
             --warning: #d97706;
             --danger: #dc2626;
+            --bubble-user: #2563eb;
+            --bubble-ai: #f1f5f9;
         }
 
         * {
@@ -63,7 +67,7 @@
             flex-direction: column;
         }
 
-        /* ヘッダー + タブ一体型バー */
+        /* ヘッダー */
         header {
             background-color: var(--bg-surface);
             border-bottom: 1px solid var(--border);
@@ -71,50 +75,52 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            height: 46px;
-            gap: 1rem;
+            height: 48px;
+            gap: 0.75rem;
             flex-shrink: 0;
         }
 
         .header-left {
             display: flex;
             align-items: center;
-            gap: 1.25rem;
+            gap: 1rem;
             height: 100%;
+            min-width: 0;
         }
 
         .header-title {
-            font-size: 1rem;
+            font-size: 0.98rem;
             font-weight: 700;
             white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .tabs-nav {
             display: flex;
-            gap: 0.25rem;
+            gap: 0.15rem;
             height: 100%;
         }
 
         .tab-btn {
             font-family: var(--font-sans);
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 500;
-            padding: 0 0.9rem;
+            padding: 0 0.85rem;
             color: var(--text-secondary);
             background: none;
             border: none;
             border-bottom: 2px solid transparent;
             cursor: pointer;
-            transition: color 0.15s, border-color 0.15s;
+            transition: color 0.14s, border-color 0.14s;
             white-space: nowrap;
             height: 100%;
             display: flex;
             align-items: center;
         }
 
-        .tab-btn:hover {
-            color: var(--text-primary);
-        }
+        .tab-btn:hover { color: var(--text-primary); }
 
         .tab-btn.active {
             color: var(--primary);
@@ -125,15 +131,63 @@
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.45rem;
+            flex-shrink: 0;
         }
+
+        /* ステータスバッジ */
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-surface-elevated);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .pill-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .pill.ok {
+            background-color: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.38);
+            color: var(--success);
+        }
+        .pill.ok .pill-dot { background-color: var(--success); }
+
+        .pill.busy {
+            background-color: rgba(59, 130, 246, 0.18);
+            border-color: rgba(59, 130, 246, 0.48);
+            color: #60a5fa;
+        }
+        .pill.busy .pill-dot {
+            background-color: #3b82f6;
+            animation: pulse 0.9s infinite;
+        }
+
+        .pill.warn {
+            background-color: rgba(245, 158, 11, 0.14);
+            border-color: rgba(245, 158, 11, 0.4);
+            color: var(--warning);
+        }
+        .pill.warn .pill-dot { background-color: var(--warning); }
 
         /* ボタン */
         .btn {
             font-family: var(--font-sans);
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 600;
-            padding: 0.45rem 0.85rem;
+            padding: 0.4rem 0.78rem;
             border-radius: var(--radius-md);
             border: 1px solid var(--border);
             background-color: var(--bg-surface-elevated);
@@ -143,7 +197,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.35rem;
+            gap: 0.32rem;
             white-space: nowrap;
         }
 
@@ -153,7 +207,7 @@
         }
 
         .btn:disabled {
-            opacity: 0.4;
+            opacity: 0.42;
             cursor: not-allowed;
         }
 
@@ -162,7 +216,6 @@
             border-color: var(--primary);
             color: #ffffff;
         }
-
         .btn-primary:hover:not(:disabled) {
             background-color: var(--primary-hover);
             border-color: var(--primary-hover);
@@ -173,100 +226,592 @@
             border-color: var(--success);
             color: #ffffff;
         }
-
-        .btn-success:hover:not(:disabled) {
-            filter: brightness(1.08);
-        }
+        .btn-success:hover:not(:disabled) { filter: brightness(1.08); }
 
         .btn-danger {
             background-color: var(--danger);
             border-color: var(--danger);
             color: #ffffff;
         }
-
         .btn-danger:hover:not(:disabled) {
             background-color: #b91c1c;
             border-color: #b91c1c;
         }
 
         .btn-sm {
-            padding: 0.32rem 0.65rem;
-            font-size: 0.78rem;
+            padding: 0.28rem 0.58rem;
+            font-size: 0.75rem;
         }
 
         .btn-lg {
-            padding: 0.65rem 1rem;
-            font-size: 0.92rem;
+            padding: 0.6rem 1rem;
+            font-size: 0.9rem;
         }
 
-        /* メイン2カラム（1画面に収める） */
+        /* メイン2カラム */
         .app-container {
             display: grid;
-            grid-template-columns: minmax(460px, 1.08fr) minmax(420px, 0.92fr);
-            gap: 0.85rem;
+            grid-template-columns: minmax(480px, 1.12fr) minmax(390px, 0.88fr);
+            gap: 0.8rem;
             padding: 0.65rem 1rem;
             flex: 1;
-            max-width: 1600px;
+            max-width: 1640px;
             width: 100%;
             margin: 0 auto;
             align-items: start;
         }
 
         @media (max-width: 980px) {
-            .app-container {
-                grid-template-columns: 1fr;
-            }
+            .app-container { grid-template-columns: 1fr; }
         }
 
         .card {
             background-color: var(--bg-surface);
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
-            padding: 0.7rem 0.95rem;
+            padding: 0.7rem 0.9rem;
             margin-bottom: 0.65rem;
         }
-
-        .card:last-child {
-            margin-bottom: 0;
-        }
+        .card:last-child { margin-bottom: 0; }
 
         .card-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 0.55rem;
+            margin-bottom: 0.5rem;
             padding-bottom: 0.35rem;
             border-bottom: 1px solid var(--border);
             gap: 0.5rem;
+            flex-wrap: wrap;
         }
 
         .card-title {
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 700;
         }
 
         .card-sub {
-            font-size: 0.74rem;
+            font-size: 0.73rem;
             color: var(--text-secondary);
         }
 
-        /* 五十音グリッド */
+        /* ========== リアルタイム LLM 返答字幕バー ========== */
+        .subtitle-bar {
+            background: linear-gradient(90deg, rgba(16, 24, 39, 0.96), rgba(23, 33, 52, 0.96));
+            border-bottom: 1px solid var(--border);
+            padding: 0.48rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem;
+            flex-shrink: 0;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        html[data-theme="light"] .subtitle-bar {
+            background: linear-gradient(90deg, #0f172a, #1e293b);
+            color: #f8fafc;
+        }
+
+        .subtitle-bar.signing {
+            border-bottom-color: var(--primary);
+            box-shadow: inset 0 -2px 0 rgba(59, 130, 246, 0.7);
+        }
+
+        .subtitle-left {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            flex-shrink: 0;
+        }
+
+        .subtitle-badge {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background-color: rgba(148, 163, 184, 0.18);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            white-space: nowrap;
+        }
+
+        .subtitle-badge.active {
+            background-color: rgba(59, 130, 246, 0.24);
+            color: #93c5fd;
+            border-color: rgba(59, 130, 246, 0.6);
+        }
+
+        .subtitle-center {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .subtitle-reply-text {
+            font-size: 1.18rem;
+            font-weight: 700;
+            color: #fef08a;
+            letter-spacing: 0.02em;
+            line-height: 1.3;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .subtitle-reply-text.idle {
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: #94a3b8;
+        }
+
+        .subtitle-kana-strip {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .sub-char {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 1px;
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background-color: rgba(255, 255, 255, 0.06);
+            color: #94a3b8;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.12s ease;
+        }
+
+        .sub-char.done {
+            background-color: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.35);
+        }
+
+        .sub-char.active {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border-color: #93c5fd;
+            transform: scale(1.14);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.55);
+            font-weight: 700;
+        }
+
+        .sub-char.pause {
+            background: transparent;
+            border-color: transparent;
+            padding: 0 2px;
+            color: #64748b;
+        }
+
+        .sub-char-hint {
+            font-size: 0.62rem;
+            opacity: 0.8;
+        }
+
+        .subtitle-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        /* ========== Tab 1: 対話・ロボット操作 ========== */
+        .dialogue-card {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 138px);
+            min-height: 490px;
+            max-height: 820px;
+        }
+
+        .recog-strip {
+            background-color: var(--bg-surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.45rem 0.65rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .recog-strip-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .live-pred-main {
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .live-pred-sub {
+            font-size: 0.76rem;
+            font-family: var(--font-mono);
+            color: var(--text-secondary);
+        }
+
+        .live-pred-sub.stable {
+            color: var(--success);
+            font-weight: 700;
+        }
+
+        .text-stream-row {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .text-stream-box {
+            flex: 1;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.38rem 0.7rem;
+            min-height: 36px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-all;
+            display: flex;
+            align-items: center;
+        }
+
+        .text-stream-box.empty {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 400;
+        }
+
+        /* チャットタイムライン */
+        .chat-timeline {
+            flex: 1;
+            overflow-y: auto;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.65rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .chat-empty {
+            margin: auto;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            max-width: 380px;
+            line-height: 1.65;
+        }
+
+        .chat-empty strong {
+            color: var(--text-secondary);
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.88rem;
+        }
+
+        .chat-turn {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .chat-bubble-user {
+            align-self: flex-end;
+            max-width: 82%;
+            background-color: var(--bubble-user);
+            color: #ffffff;
+            border-radius: 12px 12px 3px 12px;
+            padding: 0.45rem 0.75rem;
+            font-size: 0.86rem;
+        }
+
+        .chat-bubble-user .meta {
+            font-size: 0.68rem;
+            opacity: 0.78;
+            margin-top: 2px;
+        }
+
+        .chat-bubble-ai {
+            align-self: flex-start;
+            max-width: 92%;
+            background-color: var(--bubble-ai);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: 12px 12px 12px 3px;
+            padding: 0.55rem 0.8rem;
+            font-size: 0.86rem;
+        }
+
+        .ai-reply-main {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .ai-action-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .action-chip {
+            font-size: 0.73rem;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background-color: rgba(59, 130, 246, 0.14);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            font-weight: 600;
+        }
+
+        html[data-theme="light"] .action-chip {
+            color: #1d4ed8;
+        }
+
+        .step-seq {
+            font-size: 0.72rem;
+            font-family: var(--font-mono);
+            color: var(--text-secondary);
+        }
+
+        .ai-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            padding-top: 5px;
+            border-top: 1px solid var(--border);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .thinking-row {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--primary);
+            padding: 0.45rem 0.75rem;
+            background-color: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: var(--radius-md);
+        }
+        .thinking-row.active { display: flex; }
+
+        .chat-bubble-typing {
+            align-self: flex-start;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--bubble-ai);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            border-radius: 12px 12px 12px 3px;
+            padding: 0.5rem 0.85rem;
+            font-size: 0.8rem;
+        }
+
+        .typing-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            animation: typingBounce 1.1s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+            40% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(59, 130, 246, 0.3);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .quick-chips {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-bottom: 0.45rem;
+        }
+
+        .chip-btn {
+            font-family: var(--font-sans);
+            font-size: 0.74rem;
+            font-weight: 500;
+            padding: 3px 9px;
+            border-radius: 99px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-surface-elevated);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+        .chip-btn:hover {
+            border-color: var(--primary);
+            color: var(--text-primary);
+            background-color: rgba(59, 130, 246, 0.12);
+        }
+
+        .dialogue-input-row {
+            display: flex;
+            gap: 0.45rem;
+            align-items: center;
+        }
+
+        /* ========== ロボットハンド SVG リアルタイムモニター ========== */
+        .hand-monitor-body {
+            display: grid;
+            grid-template-columns: 168px 1fr;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        @media (max-width: 540px) {
+            .hand-monitor-body { grid-template-columns: 1fr; }
+        }
+
+        .hand-svg-box {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .hand-svg-box.moving {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+        }
+
+        .finger-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .finger-bar-row {
+            display: grid;
+            grid-template-columns: 36px 1fr 34px;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.74rem;
+        }
+
+        .finger-bar-track {
+            height: 8px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .finger-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 99px;
+            background: linear-gradient(90deg, #10b981, #3b82f6);
+            transition: width 0.14s ease-out;
+        }
+
+        .finger-bar-val {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-align: right;
+        }
+
+        .hand-preset-grid {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 0.55rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        /* ========== 五十音・単語 ========== */
+        .sub-tabs {
+            display: inline-flex;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 2px;
+            gap: 2px;
+        }
+
+        .sub-tab-btn {
+            font-family: var(--font-sans);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border: none;
+            border-radius: 5px;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .sub-tab-btn.active {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
         .kana-grid {
             display: grid;
-            grid-template-columns: 42px repeat(5, 1fr);
+            grid-template-columns: 40px repeat(5, 1fr);
             gap: 4px;
         }
 
         .kana-header {
             text-align: center;
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             font-weight: 600;
             color: var(--text-muted);
             padding: 1px;
         }
 
         .kana-row-label {
-            font-size: 0.73rem;
+            font-size: 0.72rem;
             color: var(--text-secondary);
             display: flex;
             align-items: center;
@@ -278,7 +823,7 @@
             background-color: var(--bg-surface-elevated);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 0.32rem 0.2rem;
+            padding: 0.28rem 0.18rem;
             text-align: center;
             cursor: pointer;
             transition: all 0.12s ease;
@@ -298,7 +843,7 @@
         }
 
         .kana-char {
-            font-size: 1.02rem;
+            font-size: 1rem;
             font-weight: 700;
             display: block;
             line-height: 1.2;
@@ -306,13 +851,13 @@
 
         .kana-count {
             position: absolute;
-            top: 3px;
+            top: 2px;
             right: 4px;
-            font-size: 0.65rem;
+            font-size: 0.63rem;
             font-family: var(--font-mono);
             color: var(--text-muted);
             background-color: var(--bg-base);
-            padding: 0px 4px;
+            padding: 0 4px;
             border-radius: 3px;
         }
 
@@ -325,51 +870,37 @@
             position: absolute;
             bottom: 2px;
             left: 4px;
-            font-size: 0.58rem;
+            font-size: 0.56rem;
             color: var(--warning);
             font-weight: 700;
         }
 
-        /* 単語リスト */
         .word-list {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
             gap: 8px;
-            margin-top: 0.75rem;
+            margin-top: 0.65rem;
         }
 
         .word-item {
             background-color: var(--bg-surface-elevated);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 0.65rem 0.75rem;
+            padding: 0.6rem 0.7rem;
             cursor: pointer;
             position: relative;
             transition: all 0.12s ease;
         }
 
-        .word-item:hover {
-            border-color: var(--border-focus);
-        }
-
+        .word-item:hover { border-color: var(--border-focus); }
         .word-item.selected {
             border-color: var(--primary);
             background-color: rgba(59, 130, 246, 0.18);
             outline: 2px solid var(--primary);
         }
 
-        .word-item-kana {
-            font-size: 0.95rem;
-            font-weight: 700;
-            display: block;
-        }
-
-        .word-item-romaji {
-            font-size: 0.72rem;
-            font-family: var(--font-mono);
-            color: var(--text-muted);
-            display: block;
-        }
+        .word-item-kana { font-size: 0.92rem; font-weight: 700; display: block; }
+        .word-item-romaji { font-size: 0.7rem; font-family: var(--font-mono); color: var(--text-muted); display: block; }
 
         .word-delete-btn {
             position: absolute;
@@ -382,20 +913,14 @@
             font-size: 0.9rem;
             display: none;
         }
+        .word-item:hover .word-delete-btn { display: block; }
+        .word-delete-btn:hover { color: var(--danger); }
 
-        .word-item:hover .word-delete-btn {
-            display: block;
-        }
-
-        .word-delete-btn:hover {
-            color: var(--danger);
-        }
-
-        /* カメラ枠 */
+        /* ========== カメラ枠 ========== */
         .monitor-feed-wrap {
             position: relative;
             width: 100%;
-            max-height: calc(100vh - 285px);
+            max-height: 310px;
             border-radius: var(--radius-md);
             overflow: hidden;
             background-color: #000;
@@ -407,9 +932,7 @@
             transition: border-color 0.15s;
         }
 
-        .monitor-feed-wrap.recording {
-            border-color: var(--danger);
-        }
+        .monitor-feed-wrap.recording { border-color: var(--danger); }
 
         .monitor-feed {
             width: 100%;
@@ -418,9 +941,7 @@
             display: block;
         }
 
-        .monitor-feed.stopped {
-            display: none;
-        }
+        .monitor-feed.stopped { display: none; }
 
         .monitor-placeholder {
             display: none;
@@ -428,12 +949,10 @@
             align-items: center;
             gap: 0.5rem;
             color: var(--text-muted);
-            font-size: 0.85rem;
+            font-size: 0.82rem;
         }
 
-        .monitor-feed.stopped + .monitor-placeholder {
-            display: flex;
-        }
+        .monitor-feed.stopped + .monitor-placeholder { display: flex; }
 
         .rec-badge {
             position: absolute;
@@ -441,9 +960,9 @@
             left: 10px;
             background-color: rgba(239, 68, 68, 0.92);
             color: #fff;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             font-weight: 700;
-            padding: 4px 10px;
+            padding: 3px 9px;
             border-radius: var(--radius-sm);
             display: none;
             align-items: center;
@@ -463,7 +982,7 @@
             50% { opacity: 0.3; }
         }
 
-        /* 手本＆選択中パネル（大きく見やすく） */
+        /* 手本＆録画コントロール */
         .guide-box {
             display: flex;
             align-items: center;
@@ -472,14 +991,13 @@
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
             padding: 0.5rem 0.75rem;
-            margin-top: 0.55rem;
-            min-height: 88px;
+            min-height: 84px;
         }
 
         .guide-thumb {
-            height: 76px;
+            height: 72px;
             width: auto;
-            max-width: 160px;
+            max-width: 150px;
             object-fit: contain;
             border-radius: var(--radius-sm);
             background-color: #fff;
@@ -488,115 +1006,37 @@
             flex-shrink: 0;
         }
 
-        .guide-info {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-        }
-
-        .guide-title-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .guide-char {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
+        .guide-info { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+        .guide-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .guide-char { font-size: 1.15rem; font-weight: 700; }
 
         .badge {
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 600;
             padding: 2px 7px;
             border-radius: 99px;
             background-color: var(--bg-base);
             color: var(--text-secondary);
         }
+        .badge-motion { background-color: rgba(245, 158, 11, 0.18); color: var(--warning); }
+        .badge-static { background-color: rgba(16, 185, 129, 0.16); color: var(--success); }
 
-        .badge-motion {
-            background-color: rgba(245, 158, 11, 0.18);
-            color: var(--warning);
-        }
+        .guide-hint { font-size: 0.76rem; color: var(--text-secondary); }
 
-        .badge-static {
-            background-color: rgba(16, 185, 129, 0.16);
-            color: var(--success);
-        }
-
-        .guide-hint {
-            font-size: 0.78rem;
-            color: var(--text-secondary);
-        }
-
-        /* 録画ボタン群 */
         .record-controls {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
             gap: 6px;
             margin-top: 0.55rem;
         }
+        .record-controls .btn-record-main { grid-column: 1 / -1; }
 
-        .record-controls .btn-record-main {
-            grid-column: 1 / -1;
-        }
-
-        /* 認識テキスト＆現在の判定 */
-        .live-pred-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background-color: var(--bg-surface-elevated);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 0.4rem 0.75rem;
-            margin-bottom: 0.45rem;
-        }
-
-        .live-pred-main {
-            font-size: 1.1rem;
-            font-weight: 700;
-        }
-
-        .live-pred-sub {
-            font-size: 0.8rem;
-            font-family: var(--font-mono);
-            color: var(--text-secondary);
-        }
-
-        .live-pred-sub.stable {
-            color: var(--success);
-            font-weight: 700;
-        }
-
-        .text-stream-box {
-            background-color: var(--bg-input);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 0.55rem 0.8rem;
-            min-height: 44px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: var(--text-primary);
-            word-break: break-all;
-            display: flex;
-            align-items: center;
-        }
-
-        .text-stream-box.empty {
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            font-weight: 400;
-        }
-
-        /* フォーム・スライダー */
+        /* フォーム・スライダー・ログ */
         .form-row {
             display: flex;
             gap: 0.5rem;
-            margin-bottom: 0.65rem;
+            margin-bottom: 0.6rem;
+            flex-wrap: wrap;
         }
 
         .form-group {
@@ -604,18 +1044,19 @@
             flex-direction: column;
             gap: 4px;
             flex: 1;
+            min-width: 120px;
         }
 
         .form-label {
-            font-size: 0.75rem;
+            font-size: 0.73rem;
             color: var(--text-secondary);
             font-weight: 600;
         }
 
         .input-text {
             font-family: var(--font-sans);
-            font-size: 0.84rem;
-            padding: 0.45rem 0.65rem;
+            font-size: 0.82rem;
+            padding: 0.42rem 0.62rem;
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
             background-color: var(--bg-input);
@@ -627,17 +1068,27 @@
             border-color: var(--primary);
         }
 
+        .select-compact {
+            font-family: var(--font-sans);
+            font-size: 0.74rem;
+            padding: 3px 7px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            background-color: var(--bg-input);
+            color: var(--text-primary);
+        }
+
         .range-wrap {
             display: flex;
             flex-direction: column;
             gap: 4px;
-            margin-bottom: 0.9rem;
+            margin-bottom: 0.8rem;
         }
 
         .range-header {
             display: flex;
             justify-content: space-between;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             color: var(--text-secondary);
             font-weight: 500;
         }
@@ -648,26 +1099,19 @@
             color: var(--text-primary);
         }
 
-        .range-input {
-            width: 100%;
-            accent-color: var(--primary);
-        }
-
-        .range-desc {
-            font-size: 0.74rem;
-            color: var(--text-muted);
-        }
+        .range-input { width: 100%; accent-color: var(--primary); }
+        .range-desc { font-size: 0.72rem; color: var(--text-muted); }
 
         .console-box {
             background-color: var(--bg-input);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 0.65rem 0.8rem;
+            padding: 0.6rem 0.75rem;
             font-family: var(--font-mono);
-            font-size: 0.76rem;
+            font-size: 0.74rem;
             color: var(--text-secondary);
             white-space: pre-wrap;
-            max-height: 160px;
+            max-height: 150px;
             overflow-y: auto;
             line-height: 1.45;
         }
@@ -680,123 +1124,239 @@
             color: var(--text-primary);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 0.6rem 1rem;
-            font-size: 0.84rem;
+            padding: 0.55rem 0.95rem;
+            font-size: 0.82rem;
             font-weight: 500;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
             z-index: 1000;
             opacity: 0;
             transform: translateY(8px);
             transition: all 0.18s ease;
             pointer-events: none;
+            max-width: 440px;
         }
 
-        .toast.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .toast.toast-error {
-            border-left: 4px solid var(--danger);
-        }
-
-        .toast.toast-success {
-            border-left: 4px solid var(--success);
-        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.toast-error { border-left: 4px solid var(--danger); }
+        .toast.toast-success { border-left: 4px solid var(--success); }
     </style>
 </head>
 <body>
     <header>
         <div class="header-left">
-            <span class="header-title">手話データ作成・認識</span>
+            <span class="header-title">手話対話・uHand操作</span>
             <nav class="tabs-nav">
-                <button class="tab-btn active" id="tabBtnHiragana" onclick="switchTab('hiragana')">五十音（指文字）</button>
-                <button class="tab-btn" id="tabBtnWords" onclick="switchTab('words')">単語（両手）</button>
-                <button class="tab-btn" id="tabBtnTrain" onclick="switchTab('train')">学習・データ出力</button>
-                <button class="tab-btn" id="tabBtnSettings" onclick="switchTab('settings')">設定</button>
+                <button class="tab-btn active" id="tabBtnOperate" onclick="switchTab('operate')">対話・ロボット</button>
+                <button class="tab-btn" id="tabBtnCollect" onclick="switchTab('collect')">データ収集</button>
+                <button class="tab-btn" id="tabBtnTrain" onclick="switchTab('train')">学習・精度</button>
+                <button class="tab-btn" id="tabBtnSettings" onclick="switchTab('settings')">接続・設定</button>
             </nav>
         </div>
         <div class="header-actions">
-            <button class="btn btn-sm btn-success" id="btnQuickUpdateModel" onclick="updateModelOneClick()" title="不要フレーム削除・前処理・SVM再学習を一括実行します">
-                モデルを更新
+            <span class="pill" id="headerOllamaBadge" title="ローカルLLM (Ollama) の接続状態">
+                <span class="pill-dot"></span>
+                <span id="headerOllamaText">Ollama確認中...</span>
+            </span>
+            <span class="pill ok" id="ledStatusBadge" title="uHand LED状態（緑: 待機/読取・青: 動作中）">
+                <span class="pill-dot"></span>
+                <span id="ledStatusText">LED: 緑 [読取]</span>
+            </span>
+            <button class="btn btn-sm btn-success" onclick="autoConnectUHand(false)" title="uHandのWi-FiカメラとUSBポートを自動検出して接続">
+                uHand自動接続
             </button>
-            <button class="btn btn-sm" onclick="launchViewer()" title="直近の録画を3Dビューアで開く">
-                3Dで確認
-            </button>
-            <button class="btn btn-sm" onclick="toggleTheme()">
-                明 / 暗
-            </button>
+            <button class="btn btn-sm" onclick="toggleTheme()">明 / 暗</button>
         </div>
     </header>
 
+    <!-- リアルタイム LLM 返答字幕バー -->
+    <section class="subtitle-bar" id="subtitleBar" aria-live="polite">
+        <div class="subtitle-left">
+            <span class="subtitle-badge" id="subtitleBadge">LLM 字幕</span>
+        </div>
+        <div class="subtitle-center">
+            <div class="subtitle-reply-text idle" id="subtitleReplyText">
+                手話またはテキストで話しかけると、ここにローカルLLMの返答字幕と五十音の実演位置が表示されます
+            </div>
+            <div class="subtitle-kana-strip" id="subtitleKanaStrip"></div>
+        </div>
+        <div class="subtitle-actions">
+            <button class="btn btn-sm" id="btnSubReplay" onclick="replaySubtitleMotion()" style="display: none;">▶ もう一度</button>
+            <button class="btn btn-sm" id="btnSubClear" onclick="clearSubtitle()" style="display: none;" title="字幕を消去">字幕クリア</button>
+        </div>
+    </section>
+
     <main class="app-container">
-        <!-- 左カラム -->
+        <!-- ========== 左カラム ========== -->
         <section class="left-pane">
-            <!-- 1. 五十音 -->
-            <div id="panelHiragana" class="tab-content">
-                <div class="card">
+            <!-- 1. 対話・ロボット操作（デフォルト） -->
+            <div id="panelOperate" class="tab-content">
+                <div class="card dialogue-card">
                     <div class="card-header">
-                        <div>
-                            <span class="card-title">五十音を選択</span>
-                            <span class="card-sub" style="margin-left: 8px;">文字をクリックして Space キーで録画（黄色の「動」は動きがある指文字）</span>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span class="card-title">ローカルLLM 対話 ＆ 手話応答</span>
+                            <select class="select-compact" id="replyModeSelect" onchange="saveOllamaConfig()" title="返答を作る方式">
+                                <option value="ollama">Ollama (ローカルLLM)</option>
+                                <option value="pattern">パターン即答 (軽量)</option>
+                            </select>
+                            <select class="select-compact" id="motionStyleSelect" onchange="saveOllamaConfig()" title="ロボットハンドの動かし方">
+                                <option value="sign" selected>動き: 五十音(指文字)</option>
+                                <option value="auto">動き: おまかせ</option>
+                                <option value="gesture">動き: ジェスチャー</option>
+                            </select>
                         </div>
-                        <span id="hiraganaSummary" class="card-sub" style="font-family: var(--font-mono);">0 / 46 文字</span>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <button class="btn btn-sm" id="btnOllamaAuto" onclick="toggleOllamaAutoReply()" title="手話のあと手を下ろすと1.8秒後に自動で返答＆動作します">
+                                自動返答: OFF
+                            </button>
+                            <button class="btn btn-sm" onclick="clearDialogueHistory()" title="会話履歴をクリア">
+                                履歴クリア
+                            </button>
+                        </div>
                     </div>
-                    <div class="kana-grid" id="kanaGrid"></div>
+
+                    <!-- カメラ手話のリアルタイム認識バー -->
+                    <div class="recog-strip">
+                        <div class="recog-strip-top">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 0.74rem; color: var(--text-secondary);">カメラ認識:</span>
+                                <span class="live-pred-main" id="predClassLabel">--</span>
+                                <span class="live-pred-sub" id="predConfLabel">手なし</span>
+                            </div>
+                            <div style="display: flex; gap: 4px;">
+                                <button class="btn btn-sm" onclick="backspaceText()" title="1文字削除 (Backspace)">1文字消す</button>
+                                <button class="btn btn-sm" onclick="clearText()" title="認識文字をクリア (Esc)">クリア</button>
+                            </div>
+                        </div>
+                        <div class="text-stream-row">
+                            <div class="text-stream-box empty" id="textOutput">カメラに手話を映すとここに文字が溜まります（そのまま Enter で返答）</div>
+                            <button class="btn btn-sm btn-primary" id="btnSendRecognized" onclick="runOllamaDialogue('', true)" style="display: none;">
+                                この手話に返答
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 会話タイムライン -->
+                    <div class="chat-timeline" id="chatTimeline">
+                        <div class="chat-empty" id="chatEmptyPlaceholder">
+                            <strong>手話またはテキストで話しかけてみてください</strong>
+                            カメラで認識した手話、または下の入力欄の言葉に対してローカルLLMが返答を考え、右下のロボットハンドとuHand実機が連動して動きます。
+                        </div>
+                    </div>
+
+                    <div class="thinking-row" id="thinkingRow">
+                        <span class="spinner"></span>
+                        <span id="thinkingText">ローカルLLMが返答と手の動きを考えています...</span>
+                    </div>
+
+                    <!-- よく使うワンクリック例文 -->
+                    <div class="quick-chips" style="margin-top: 0.4rem;">
+                        <button class="chip-btn" onclick="runOllamaDialogue('こんにちは')">こんにちは</button>
+                        <button class="chip-btn" onclick="runOllamaDialogue('ありがとう')">ありがとう</button>
+                        <button class="chip-btn" onclick="runOllamaDialogue('げんきですか')">げんきですか</button>
+                        <button class="chip-btn" onclick="runOllamaDialogue('おなまえは')">おなまえは？</button>
+                        <button class="chip-btn" onclick="runOllamaDialogue('またね')">またね</button>
+                        <button class="chip-btn" onclick="runOllamaDialogue('ピースして', false, 'gesture')">ピース(動作)</button>
+                    </div>
+
+                    <!-- メッセージ入力欄 -->
+                    <div class="dialogue-input-row">
+                        <input
+                            type="text"
+                            class="input-text"
+                            id="dialogueInput"
+                            style="flex: 1;"
+                            placeholder="文字で試すこともできます（例: ありがとう / いいねして / こんにちは）"
+                            onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); runOllamaDialogue(); }"
+                        >
+                        <button class="btn btn-primary" id="btnOllamaReply" onclick="runOllamaDialogue()">
+                            返答して手を動かす
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- 2. 単語 -->
-            <div id="panelWords" class="tab-content" style="display: none;">
+            <!-- 2. データ収集（五十音 / 単語） -->
+            <div id="panelCollect" class="tab-content" style="display: none;">
                 <div class="card">
                     <div class="card-header">
-                        <div>
-                            <span class="card-title">単語の登録・選択</span>
-                            <span class="card-sub" style="margin-left: 8px;">単語を選んで Space キーで録画</span>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span class="card-title">手話データの録画</span>
+                            <div class="sub-tabs">
+                                <button class="sub-tab-btn active" id="subTabHiragana" onclick="switchCollectSubTab('hiragana')">五十音（指文字）</button>
+                                <button class="sub-tab-btn" id="subTabWords" onclick="switchCollectSubTab('words')">単語（両手）</button>
+                            </div>
                         </div>
-                        <span id="wordsSummary" class="card-sub" style="font-family: var(--font-mono);">0 語</span>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span id="collectSummary" class="card-sub" style="font-family: var(--font-mono);">0 / 46 文字</span>
+                            <button class="btn btn-sm btn-success" id="btnQuickUpdateModel" onclick="updateModelOneClick()" title="不要フレーム削除・前処理・再学習を一括実行">
+                                モデルを更新
+                            </button>
+                        </div>
                     </div>
-                    <div class="form-row">
-                        <div class="form-group" style="flex: 1.4;">
-                            <label class="form-label">単語（日本語）</label>
-                            <input type="text" class="input-text" id="newWordKana" placeholder="例: ありがとう">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">ローマ字ID</label>
-                            <input type="text" class="input-text" id="newWordRomaji" placeholder="例: arigatou">
-                        </div>
-                        <button class="btn btn-primary" onclick="addCustomWord()" style="align-self: flex-end;">追加</button>
+
+                    <div id="collectHiraganaWrap">
+                        <div class="card-sub" style="margin-bottom: 0.45rem;">文字をクリックして Space キーで録画（黄色の「動」は動きのある指文字）</div>
+                        <div class="kana-grid" id="kanaGrid"></div>
                     </div>
-                    <div class="word-list" id="wordsGrid"></div>
+
+                    <div id="collectWordsWrap" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group" style="flex: 1.4;">
+                                <label class="form-label">単語（日本語）</label>
+                                <input type="text" class="input-text" id="newWordKana" placeholder="例: ありがとう">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">ローマ字ID</label>
+                                <input type="text" class="input-text" id="newWordRomaji" placeholder="例: arigatou">
+                            </div>
+                            <button class="btn btn-primary" onclick="addCustomWord()" style="align-self: flex-end;">追加</button>
+                        </div>
+                        <div class="word-list" id="wordsGrid"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">認識テスト表示</span>
+                        <div style="display: flex; gap: 4px;">
+                            <button class="btn btn-sm" onclick="backspaceText()">1文字消す</button>
+                            <button class="btn btn-sm" onclick="clearText()">クリア</button>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 0.4rem;">
+                        <span class="card-sub">現在の判定:</span>
+                        <strong id="collectPredClass" style="font-size: 1.05rem;">--</strong>
+                        <span id="collectPredConf" class="live-pred-sub">手なし</span>
+                    </div>
+                    <div class="text-stream-box empty" id="collectTextOutput">カメラに手をかざすとここに認識結果が表示されます</div>
                 </div>
             </div>
 
-            <!-- 3. 学習・データ出力 -->
+            <!-- 3. 学習・精度・VLA -->
             <div id="panelTrain" class="tab-content" style="display: none;">
                 <div class="card">
                     <div class="card-header">
-                        <div class="card-title">認識モデルの学習</div>
-                        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem;">
+                        <div class="card-title">認識モデルの学習・精度検証</div>
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 0.76rem;">
                             <span>対象: <strong class="mode-label" style="color: var(--primary);">五十音</strong></span>
                             <button class="btn btn-sm" onclick="setDataMode('hiragana')">五十音</button>
                             <button class="btn btn-sm" onclick="setDataMode('words')">単語</button>
                         </div>
                     </div>
-                    <div style="display: flex; gap: 0.45rem; margin-bottom: 0.65rem; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 0.45rem; margin-bottom: 0.6rem; flex-wrap: wrap;">
                         <button class="btn btn-primary" onclick="updateModelOneClick()">モデルを一括更新（整理＋前処理＋学習）</button>
                         <button class="btn btn-success" onclick="loadFewShotEval(true)">1回・2回・3回 & 文字別精度を再計算</button>
                         <button class="btn" onclick="cleanRawData()">無動作フレーム削除のみ</button>
                     </div>
                     <div class="console-box" id="trainLogs">「モデルを一括更新」を押すと、不要なフレームの削除から学習・反映まで自動で行います。</div>
 
-                    <!-- 1回 / 2回 / 3回 精度比較 & 文字ごとの精度一覧 -->
                     <div id="fewShotSection" style="margin-top: 0.7rem;">
-                        <div style="font-size: 0.78rem; font-weight: 700; margin-bottom: 5px; color: var(--text-primary);">収録回数別（1回 / 2回 / 3回）の全体認識精度</div>
-                        <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-bottom: 0.65rem; background: var(--bg-input); border-radius: var(--radius-md); overflow: hidden;">
+                        <div style="font-size: 0.77rem; font-weight: 700; margin-bottom: 5px;">収録回数別（1回 / 2回 / 3回）の全体認識精度</div>
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.74rem; margin-bottom: 0.65rem; background: var(--bg-input); border-radius: var(--radius-md); overflow: hidden;">
                             <thead>
                                 <tr style="background: var(--bg-surface-elevated); color: var(--text-secondary); text-align: left;">
                                     <th style="padding: 5px 8px;">比較手法</th>
-                                    <th style="padding: 5px 8px; text-align: right;">1回のみ (1-Shot)</th>
+                                    <th style="padding: 5px 8px; text-align: right;">1回 (1-Shot)</th>
                                     <th style="padding: 5px 8px; text-align: right;">2回 (2-Shot)</th>
                                     <th style="padding: 5px 8px; text-align: right;">3回 (3-Shot)</th>
                                 </tr>
@@ -806,9 +1366,9 @@
                             </tbody>
                         </table>
 
-                        <div style="font-size: 0.78rem; font-weight: 700; margin-bottom: 5px; color: var(--text-primary);">五十音（全46文字）1文字ずつの精度一覧</div>
+                        <div style="font-size: 0.77rem; font-weight: 700; margin-bottom: 5px;">五十音（全46文字）1文字ずつの精度一覧</div>
                         <div style="max-height: 155px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-input);">
-                            <table style="width: 100%; border-collapse: collapse; font-size: 0.74rem;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 0.73rem;">
                                 <thead style="position: sticky; top: 0; background: var(--bg-surface-elevated); color: var(--text-secondary);">
                                     <tr>
                                         <th style="padding: 4px 6px; text-align: left;">文字</th>
@@ -817,7 +1377,7 @@
                                         <th style="padding: 4px 6px; text-align: right;">提案:2回</th>
                                         <th style="padding: 4px 6px; text-align: right;">提案:3回</th>
                                         <th style="padding: 4px 6px; text-align: right;">uHand(5指)</th>
-                                        <th style="padding: 4px 6px; text-align: left;">間違えやすい文字(1回/uHand)</th>
+                                        <th style="padding: 4px 6px; text-align: left;">間違えやすい文字</th>
                                     </tr>
                                 </thead>
                                 <tbody id="perCharTableBody"></tbody>
@@ -825,18 +1385,18 @@
                         </div>
                     </div>
 
-                    <div id="chartSection" style="margin-top: 0.85rem; display: none;">
-                        <div style="font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; color: var(--text-secondary);">文字別の認識精度</div>
-                        <canvas id="accCanvas" style="width: 100%; height: 170px; background: var(--bg-input); border-radius: var(--radius-md);"></canvas>
-                        <div style="font-size: 0.78rem; font-weight: 600; margin: 10px 0 4px 0; color: var(--text-secondary);">特徴量の分布 (PCA)</div>
-                        <canvas id="pcaCanvas" style="width: 100%; height: 180px; background: var(--bg-input); border-radius: var(--radius-md);"></canvas>
+                    <div id="chartSection" style="margin-top: 0.8rem; display: none;">
+                        <div style="font-size: 0.76rem; font-weight: 600; margin-bottom: 4px; color: var(--text-secondary);">文字別の認識精度</div>
+                        <canvas id="accCanvas" style="width: 100%; height: 165px; background: var(--bg-input); border-radius: var(--radius-md);"></canvas>
+                        <div style="font-size: 0.76rem; font-weight: 600; margin: 10px 0 4px 0; color: var(--text-secondary);">特徴量の分布 (PCA)</div>
+                        <canvas id="pcaCanvas" style="width: 100%; height: 175px; background: var(--bg-input); border-radius: var(--radius-md);"></canvas>
                     </div>
                 </div>
 
                 <div class="card">
                     <div class="card-header">
                         <div class="card-title">VLA ポーズ番号化・手話生成</div>
-                        <span class="card-sub">OpenVLA用JSONL出力 & テキストから手話モーション生成</span>
+                        <span class="card-sub">OpenVLA用JSONL出力 ＆ モーション生成</span>
                     </div>
                     <div class="range-wrap">
                         <div class="range-header">
@@ -851,20 +1411,101 @@
                         <button class="btn btn-primary" onclick="runTrainVLA()">VLA生成モデルを学習</button>
                     </div>
                     <div class="form-row" style="margin-bottom: 0.5rem;">
-                        <input type="text" class="input-text" id="vlaPromptInput" value="ありがとう" placeholder="手話にしたい文字・言葉（例: あ / ありがとう）" style="flex: 1;">
+                        <input type="text" class="input-text" id="vlaPromptInput" value="ありがとう" placeholder="手話にしたい文字・言葉" style="flex: 1;">
                         <button class="btn btn-primary" onclick="runGenerateVLA(false)">VLAで生成</button>
                         <button class="btn" onclick="launchViewer()">3D再生</button>
                         <button class="btn btn-success" onclick="runGenerateVLA(true)">生成してuHandへ送信</button>
                     </div>
                     <div class="console-box" id="vlaLogs">待機中</div>
                 </div>
+
+                <!-- OpenVLA 互換 LoRA VLA（Qwen2.5-VL + ActionTokenizer）管理 -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">OpenVLA互換 LoRA VLA（Qwen2.5-VL）</div>
+                        <span class="badge" id="vlaLoraRamBadge">RAM未読込（省メモリ待機中）</span>
+                    </div>
+                    <div id="vlaLoraStatusText" class="card-sub" style="margin-bottom: 0.55rem; line-height: 1.55;">
+                        ステータスを確認中...
+                    </div>
+                    <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+                        <button class="btn" onclick="prepareVLALoraDataset()">データセット生成 (1150件CSV→画像+JSONL)</button>
+                        <button class="btn btn-primary" onclick="runVLALoraPredict()">VLAで1回推論してuHandを動かす</button>
+                        <button class="btn btn-danger" onclick="unloadVLALora()">VLAメモリ解放 (RAMアンロード)</button>
+                        <button class="btn" onclick="refreshVLALoraStatus()">状態更新</button>
+                    </div>
+                    <div class="console-box" id="vlaLoraLogs">vla/weights/ に学習済み LoRA アダプタを置くと、ここから直接 OpenVLA 互換の predict_action() で推論できます（普段は RAM を使いません）。</div>
+                </div>
             </div>
 
-            <!-- 4. 設定 -->
+            <!-- 4. 接続・設定 -->
             <div id="panelSettings" class="tab-content" style="display: none;">
                 <div class="card">
                     <div class="card-header">
-                        <div class="card-title">認識の感度調整</div>
+                        <div class="card-title">ローカルLLM (Ollama) 設定</div>
+                        <button class="btn btn-sm" onclick="loadOllamaModels(true)">モデル一覧を再取得</button>
+                    </div>
+                    <div class="form-row" style="margin-bottom: 0.3rem;">
+                        <div class="form-group" style="flex: 1.5;">
+                            <label class="form-label">使用するOllamaモデル</label>
+                            <select class="input-text" id="ollamaModelSelect" onchange="saveOllamaConfig()">
+                                <option value="qwen2.5:14b">qwen2.5:14b</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">接続ステータス</label>
+                            <div class="input-text" id="settingsOllamaStatus" style="color: var(--text-secondary);">確認中...</div>
+                        </div>
+                    </div>
+                    <div class="range-desc">※ Ollamaが起動していない場合や未インストール時は、自動的に「パターン即答」で動くので止まりません。</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">uHand 接続・連動設定 (Wi-Fi UDP / USB)</div>
+                        <button class="btn btn-sm btn-success" onclick="autoConnectUHand(false)">自動検出して接続</button>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1.2;">
+                            <label class="form-label">uHand IPアドレス</label>
+                            <input type="text" class="input-text" id="uhandIp" value="192.168.5.1" onchange="saveUHandConfig()">
+                        </div>
+                        <div class="form-group" style="flex: 0.65;">
+                            <label class="form-label">UDPポート</label>
+                            <input type="number" class="input-text" id="uhandPort" value="8888" onchange="saveUHandConfig()">
+                        </div>
+                        <div class="form-group" style="flex: 1.4;">
+                            <label class="form-label">連動モード</label>
+                            <select class="input-text" id="uhandMode" onchange="saveUHandConfig()">
+                                <option value="dialogue">対話モード（LLMの返答時だけ動かす）</option>
+                                <option value="sign">認識連動（認識した文字をすぐ真似する）</option>
+                                <option value="mirror">ミラーリング（手の曲げをリアルタイム連動）</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                        <button class="btn btn-success" id="btnToggleUHand" onclick="toggleUHandSync()">uHand 送信: ON</button>
+                        <span class="card-sub" id="settingsConnInfo" style="font-family: var(--font-mono);">状態: 未確認</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">カメラ入力切替</div>
+                        <span class="card-sub">uHand Wi-Fiカメラ / PCカメラ / USBカメラ / 動画</span>
+                    </div>
+                    <div class="form-row" style="margin-bottom: 0;">
+                        <input type="text" class="input-text" id="videoSourcePath" value="http://192.168.5.1:81/stream" placeholder="http://192.168.5.1:81/stream または 0, 1" style="flex: 1;">
+                        <button class="btn btn-primary" onclick="applyVideoSource()">切替</button>
+                        <button class="btn btn-success" onclick="switchCameraSource('http://192.168.5.1:81/stream')">uHandカメラ</button>
+                        <button class="btn" onclick="switchCameraSource('1')">USB(1)</button>
+                        <button class="btn" onclick="resetToWebcam()">PCカメラ(0)</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">手話認識の感度調整</div>
                     </div>
                     <div class="range-wrap">
                         <div class="range-header">
@@ -880,7 +1521,7 @@
                             <span class="range-val" id="valFrames">2</span>
                         </div>
                         <input type="range" class="range-input" id="sliderFrames" min="1" max="5" step="1" value="2" oninput="updateInference()">
-                        <div class="range-desc">同じ文字が何フレーム続いたら文字を入力するかを設定します（増やすと誤検知が減ります）。</div>
+                        <div class="range-desc">同じ文字が何フレーム続いたら確定するか（増やすと誤検知が減ります）。</div>
                     </div>
                     <div class="range-wrap">
                         <div class="range-header">
@@ -897,106 +1538,23 @@
                         <input type="range" class="range-input" id="sliderCooldown" min="0.05" max="1.0" step="0.05" value="0.25" oninput="updateInference()">
                     </div>
                 </div>
-
-                <div class="card">
-                    <div class="card-header">
-                        <div class="card-title">uHand Wi-Fi 連携 (UDP)</div>
-                        <span class="card-sub">arduino/uhand_wifi/uhand_wifi.ino を書き込んだ uHand と通信</span>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group" style="flex: 1.4;">
-                            <label class="form-label">uHand の IPアドレス</label>
-                            <input type="text" class="input-text" id="uhandIp" value="192.168.4.1">
-                        </div>
-                        <div class="form-group" style="flex: 0.7;">
-                            <label class="form-label">UDPポート</label>
-                            <input type="number" class="input-text" id="uhandPort" value="8888">
-                        </div>
-                        <div class="form-group" style="flex: 1.3;">
-                            <label class="form-label">連動モード</label>
-                            <select class="input-text" id="uhandMode" onchange="saveUHandConfig()">
-                                <option value="sign">認識した手話文字を送信</option>
-                                <option value="mirror">カメラの手の曲げをリアルタイム連動</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        <button class="btn btn-primary" id="btnToggleUHand" onclick="toggleUHandSync()">uHand 連動: OFF</button>
-                        <button class="btn" onclick="sendUHandCmd('open')">パー (open)</button>
-                        <button class="btn" onclick="sendUHandCmd('fist')">グー (fist)</button>
-                        <button class="btn" onclick="sendUHandCmd('demo')">あ〜お実演 (demo)</button>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <div class="card-header">
-                        <div class="card-title">カメラ入力切替（uHand カメラ `http://192.168.5.1:81/stream` / USBカメラ / 動画）</div>
-                    </div>
-                    <div class="form-row" style="margin-bottom: 0;">
-                        <input type="text" class="input-text" id="videoSourcePath" value="http://192.168.5.1:81/stream" placeholder="http://192.168.5.1:81/stream または カメラID(0, 1) または mp4パス" style="flex: 1;">
-                        <button class="btn btn-primary" onclick="applyVideoSource()">切り替える</button>
-                        <button class="btn btn-success" onclick="switchCameraSource('http://192.168.5.1:81/stream')">uHand カメラ (:81/stream)</button>
-                        <button class="btn" onclick="switchCameraSource('1')">USBカメラ(1)</button>
-                        <button class="btn" onclick="resetToWebcam()">PCカメラ(0)</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 認識結果 & Ollama / パターン 手話対話（左カラム下部に常時表示） -->
-            <div class="card" style="margin-top: 0.55rem;">
-                <div class="card-header">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span class="card-title">認識結果 ＆ 手話返答</span>
-                        <select class="input-text" id="replyModeSelect" onchange="updateReplyMode()" style="padding: 2px 6px; font-size: 0.74rem; width: auto;">
-                            <option value="ollama">LLM返答 (Ollama: qwen2.5)</option>
-                            <option value="pattern">パターン返答 (即答)</option>
-                        </select>
-                    </div>
-                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-                        <button class="btn btn-sm btn-primary" id="btnOllamaReply" onclick="runOllamaDialogue()">返答してuHand手話実演 (Enter)</button>
-                        <button class="btn btn-sm" id="btnOllamaAuto" onclick="toggleOllamaAutoReply()">自動返答: OFF</button>
-                        <button class="btn btn-sm" onclick="backspaceText()">1文字消す (BS)</button>
-                        <button class="btn btn-sm" onclick="clearText()">クリア (Esc)</button>
-                    </div>
-                </div>
-                <div class="live-pred-bar">
-                    <div>
-                        <span style="font-size: 0.76rem; color: var(--text-secondary); margin-right: 6px;">現在の判定:</span>
-                        <span class="live-pred-main" id="predClassLabel">--</span>
-                    </div>
-                    <span class="live-pred-sub" id="predConfLabel">手なし</span>
-                </div>
-                <div class="text-stream-box empty" id="textOutput">カメラに手をかざすと認識した文字がここに入力されます</div>
-                <div style="display: flex; gap: 5px; margin-top: 0.4rem; align-items: center; flex-wrap: wrap;">
-                    <input type="text" class="input-text" id="manualDialogueInput" placeholder="手話返答テスト（例: ありがとう）または指への指示（例: ピースして / 1から3まで数えて）" style="flex: 1; padding: 0.28rem 0.55rem; font-size: 0.76rem;">
-                    <button class="btn btn-sm btn-primary" onclick="runLLMFingerControl()">LLMで指を直接動かす</button>
-                    <button class="btn btn-sm" onclick="runLLMFingerControl('ピースサインをして')">ピース</button>
-                    <button class="btn btn-sm" onclick="runLLMFingerControl('1から5まで指で順番に数えて')">1〜5数える</button>
-                    <button class="btn btn-sm" onclick="runLLMFingerControl('バイバイと手を振って')">バイバイ</button>
-                    <button class="btn btn-sm" onclick="launchViewer()" style="white-space: nowrap;">3Dで見る</button>
-                </div>
-                <div id="ollamaReplyBox" style="margin-top: 0.35rem; padding: 0.38rem 0.65rem; background: var(--bg-surface-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 0.77rem; color: var(--text-secondary);">
-                    <span id="ollamaReplyText">手話を認識したあと「返答してuHand手話実演（またはEnterキー）」を押すと、LLMまたはパターンで返答してuHandに手話をさせます。</span>
-                </div>
             </div>
         </section>
 
-        <!-- 右カラム: カメラ・手本・録画操作（常時表示） -->
+        <!-- ========== 右カラム（カメラ常時表示 ＋ ロボットハンド or 録画操作） ========== -->
         <aside class="right-pane">
+            <!-- カメラ映像カード -->
             <div class="card">
                 <div class="card-header">
                     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        <span class="card-title">カメラ・uHand接続</span>
-                        <span id="ledStatusBadge" class="badge" style="background: rgba(16,185,129,0.18); color: #10b981; border: 1px solid rgba(16,185,129,0.4);">LED: 緑 [映像読取中]</span>
-                        <span id="connInfoBadge" class="card-sub" style="font-family: var(--font-mono); font-size: 0.7rem;">未接続</span>
+                        <span class="card-title">カメラ映像</span>
+                        <span id="connInfoBadge" class="card-sub" style="font-family: var(--font-mono);">未起動</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
-                        <button class="btn btn-sm btn-success" onclick="autoConnectUHand(false)" title="uHandのWi-Fiカメラ(192.168.5.1)やUSBを自動検出して接続">uHand自動接続</button>
                         <button class="btn btn-sm" onclick="switchCameraSource('0')" title="PC内蔵カメラに切替">PCカメラ</button>
-                        <button class="btn btn-sm" onclick="sendUHandCmd('open')" title="uHandをパーに開く">パー</button>
-                        <button class="btn btn-sm" onclick="sendUHandCmd('fist')" title="uHandをグーに握る">グー</button>
-                        <span id="liveVelocity" style="font-size: 0.72rem; font-family: var(--font-mono); color: var(--text-secondary);">0.000</span>
-                        <button class="btn btn-sm" id="btnToggleCam" onclick="toggleCamera()">カメラ再開</button>
+                        <button class="btn btn-sm" onclick="switchCameraSource('http://192.168.5.1:81/stream')" title="uHand Wi-Fiカメラに切替">uHand</button>
+                        <span id="liveVelocity" style="font-size: 0.7rem; font-family: var(--font-mono); color: var(--text-muted); min-width: 44px; text-align: right;">0.000</span>
+                        <button class="btn btn-sm" id="btnToggleCam" onclick="toggleCamera()">カメラ起動</button>
                     </div>
                 </div>
 
@@ -1013,8 +1571,117 @@
                         <span>録画中 <span id="recTimer">0.0s</span></span>
                     </div>
                 </div>
+            </div>
 
-                <!-- 手本と選択中の文字情報 -->
+            <!-- ロボットハンド動きモニター（対話・学習・設定タブで表示） -->
+            <div class="card" id="rightHandCard">
+                <div class="card-header">
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <span class="card-title">ロボットハンド動きモニター</span>
+                        <span class="badge" id="handStepBadge" style="display: none;">1 / 1</span>
+                    </div>
+                    <span id="handActionLabel" class="card-sub" style="font-weight: 700; color: var(--primary);">待機中 (パー)</span>
+                </div>
+
+                <div class="hand-monitor-body">
+                    <!-- リアルタイム連動 SVG 5本指ロボットハンド -->
+                    <div class="hand-svg-box" id="handSvgBox">
+                        <svg id="virtualHandSvg" viewBox="0 0 220 198" width="156" height="142" aria-label="uHandロボットハンド">
+                            <!-- ベース手首台座 -->
+                            <rect x="78" y="168" width="64" height="22" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1.6"/>
+                            <circle cx="110" cy="179" r="5" fill="#334155" stroke="#64748b" stroke-width="1.2"/>
+                            <text id="svgWristLabel" x="110" y="196" text-anchor="middle" font-size="9" fill="#94a3b8" font-family="monospace">手首 90°</text>
+
+                            <!-- 回転する手のひら＋5本指 -->
+                            <g id="handPalmGroup" transform="rotate(0 110 166)">
+                                <!-- 親指 (左向き) -->
+                                <g id="fingerThumbGroup">
+                                    <rect id="thumbSeg1" x="34" y="102" width="16" height="34" rx="7" fill="#10b981" stroke="#0f172a" stroke-width="1.4" transform="rotate(-38 56 132)"/>
+                                    <circle id="thumbJoint" cx="56" cy="132" r="6" fill="#475569" stroke="#0f172a" stroke-width="1.2"/>
+                                </g>
+                                <!-- 人差し指 -->
+                                <g id="fingerIndexGroup">
+                                    <rect id="indexSeg" x="67" y="28" width="17" height="66" rx="8" fill="#10b981" stroke="#0f172a" stroke-width="1.4"/>
+                                    <line id="indexJoint" x1="69" y1="60" x2="82" y2="60" stroke="#0f172a" stroke-width="1.3" opacity="0.6"/>
+                                </g>
+                                <!-- 中指 -->
+                                <g id="fingerMiddleGroup">
+                                    <rect id="middleSeg" x="92" y="18" width="17" height="74" rx="8" fill="#10b981" stroke="#0f172a" stroke-width="1.4"/>
+                                    <line id="middleJoint" x1="94" y1="54" x2="107" y2="54" stroke="#0f172a" stroke-width="1.3" opacity="0.6"/>
+                                </g>
+                                <!-- 薬指 -->
+                                <g id="fingerRingGroup">
+                                    <rect id="ringSeg" x="117" y="25" width="17" height="68" rx="8" fill="#10b981" stroke="#0f172a" stroke-width="1.4"/>
+                                    <line id="ringJoint" x1="119" y1="58" x2="132" y2="58" stroke="#0f172a" stroke-width="1.3" opacity="0.6"/>
+                                </g>
+                                <!-- 小指 -->
+                                <g id="fingerPinkyGroup">
+                                    <rect id="pinkySeg" x="142" y="42" width="15" height="54" rx="7" fill="#10b981" stroke="#0f172a" stroke-width="1.4"/>
+                                    <line id="pinkyJoint" x1="144" y1="68" x2="155" y2="68" stroke="#0f172a" stroke-width="1.3" opacity="0.6"/>
+                                </g>
+
+                                <!-- 手のひら本体 -->
+                                <rect x="60" y="88" width="102" height="76" rx="18" fill="#293548" stroke="#64748b" stroke-width="1.8"/>
+                                <!-- ステータスLED -->
+                                <circle id="svgHandLed" cx="111" cy="126" r="9" fill="#10b981" stroke="#0f172a" stroke-width="1.6"/>
+                                <text x="111" y="152" text-anchor="middle" font-size="9" fill="#cbd5e1" font-family="monospace" font-weight="700">uHand</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- 5本指の曲げゲージ -->
+                    <div class="finger-bars">
+                        <div class="finger-bar-row">
+                            <span>親指</span>
+                            <div class="finger-bar-track"><div class="finger-bar-fill" id="barThumb"></div></div>
+                            <span class="finger-bar-val" id="valThumb">0%</span>
+                        </div>
+                        <div class="finger-bar-row">
+                            <span>人差</span>
+                            <div class="finger-bar-track"><div class="finger-bar-fill" id="barIndex"></div></div>
+                            <span class="finger-bar-val" id="valIndex">0%</span>
+                        </div>
+                        <div class="finger-bar-row">
+                            <span>中指</span>
+                            <div class="finger-bar-track"><div class="finger-bar-fill" id="barMiddle"></div></div>
+                            <span class="finger-bar-val" id="valMiddle">0%</span>
+                        </div>
+                        <div class="finger-bar-row">
+                            <span>薬指</span>
+                            <div class="finger-bar-track"><div class="finger-bar-fill" id="barRing"></div></div>
+                            <span class="finger-bar-val" id="valRing">0%</span>
+                        </div>
+                        <div class="finger-bar-row">
+                            <span>小指</span>
+                            <div class="finger-bar-track"><div class="finger-bar-fill" id="barPinky"></div></div>
+                            <span class="finger-bar-val" id="valPinky">0%</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">
+                            <span>0%=伸ばす / 100%=曲げる</span>
+                            <span id="valWrist" style="font-family: var(--font-mono); color: var(--text-secondary);">手首: 90°</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 手動テスト・停止ボタン -->
+                <div class="hand-preset-grid">
+                    <button class="btn btn-sm" onclick="runHandPreset('open')">パー</button>
+                    <button class="btn btn-sm" onclick="runHandPreset('fist')">グー</button>
+                    <button class="btn btn-sm" onclick="runHandPreset('peace')">ピース</button>
+                    <button class="btn btn-sm" onclick="runHandPreset('thumbs_up')">いいね</button>
+                    <button class="btn btn-sm" onclick="runHandPreset('wave')">バイバイ</button>
+                    <button class="btn btn-sm" onclick="runHandPreset('demo')">あ〜お</button>
+                    <button class="btn btn-sm" onclick="launchViewer()" title="直近の3Dモーションを別ウィンドウで確認">3D再生</button>
+                    <button class="btn btn-sm btn-danger" onclick="stopHandMotion()" style="margin-left: auto;">停止</button>
+                </div>
+            </div>
+
+            <!-- 録画ガイド＆操作パネル（データ収集タブ選択時のみ表示） -->
+            <div class="card" id="rightRecordCard" style="display: none;">
+                <div class="card-header">
+                    <span class="card-title">録画ガイド・操作</span>
+                    <span class="card-sub">Space: 開始/停止 ・ D: 直前取消</span>
+                </div>
                 <div class="guide-box" id="guideBox">
                     <img id="guideThumb" class="guide-thumb" src="" alt="指文字の手本">
                     <div class="guide-info" id="guideInfo">
@@ -1028,21 +1695,13 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- 録画操作ボタン -->
                 <div class="record-controls">
                     <button class="btn btn-primary btn-lg btn-record-main" id="btnRecord" disabled onclick="toggleRecording()">
                         文字を選ぶと Space キーで録画できます
                     </button>
-                    <button class="btn" id="btnDeleteLast" disabled onclick="deleteLastRecord()">
-                        直前を取り消す (D)
-                    </button>
-                    <button class="btn" onclick="launchViewer()">
-                        3Dで動きを見る
-                    </button>
-                    <button class="btn btn-danger" id="btnClearClass" disabled onclick="clearClassRecords()">
-                        この文字を全削除
-                    </button>
+                    <button class="btn" id="btnDeleteLast" disabled onclick="deleteLastRecord()">直前を取り消す (D)</button>
+                    <button class="btn" onclick="launchViewer()">3Dで動きを見る</button>
+                    <button class="btn btn-danger" id="btnClearClass" disabled onclick="clearClassRecords()">この文字を全削除</button>
                 </div>
             </div>
         </aside>
@@ -1051,6 +1710,7 @@
     <div class="toast" id="toast"></div>
 
     <script>
+        let currentTab = "operate";
         let currentMode = "hiragana";
         let activeLabel = null;
         let selectedCell = null;
@@ -1061,6 +1721,9 @@
         let recStartTime = 0;
         let cameraRunning = false;
         let cameraToggling = false;
+        let ollamaAutoReply = false;
+        let uhandEnabled = true;
+        let lastHistoryHash = "";
 
         const DYNAMIC_HIRAGANA = new Set(["no", "ri", "nn", "mo", "wo"]);
 
@@ -1082,6 +1745,7 @@
             renderKanaGrid();
             loadCustomWords();
             updateCounts();
+            loadOllamaModels(false);
             startStatusPolling();
             setupShortcuts();
             setDataMode('hiragana');
@@ -1104,69 +1768,730 @@
             const el = document.getElementById('toast');
             el.innerText = msg;
             el.className = `toast ${isError ? 'toast-error' : 'toast-success'} show`;
-            setTimeout(() => el.classList.remove('show'), 3200);
+            clearTimeout(el._timer);
+            el._timer = setTimeout(() => el.classList.remove('show'), 3400);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
         async function switchTab(tabId) {
+            currentTab = tabId;
             document.querySelectorAll('.tabs-nav .tab-btn').forEach(b => b.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(p => p.style.display = 'none');
 
-            const btn = document.getElementById(`tabBtn${tabId.charAt(0).toUpperCase() + tabId.slice(1)}`);
+            const cap = tabId.charAt(0).toUpperCase() + tabId.slice(1);
+            const btn = document.getElementById(`tabBtn${cap}`);
             if (btn) btn.classList.add('active');
-            const panel = document.getElementById(`panel${tabId.charAt(0).toUpperCase() + tabId.slice(1)}`);
+            const panel = document.getElementById(`panel${cap}`);
             if (panel) panel.style.display = 'block';
 
-            if (tabId === "hiragana" || tabId === "words") {
-                await setDataMode(tabId);
-            } else if (tabId === "train") {
+            // 右下パネルをコンテキスト切替（データ収集タブでは録画ガイド、それ以外はハンドモニター）
+            const handCard = document.getElementById('rightHandCard');
+            const recCard = document.getElementById('rightRecordCard');
+            if (tabId === 'collect') {
+                handCard.style.display = 'none';
+                recCard.style.display = 'block';
+                updateCounts();
+            } else {
+                handCard.style.display = 'block';
+                recCard.style.display = 'none';
+            }
+
+            if (tabId === 'train') {
                 fetchTrainStats();
                 loadFewShotEval(false);
+                refreshVLALoraStatus();
+            } else if (tabId === 'settings') {
+                loadOllamaModels(false);
             }
         }
 
-        async function loadFewShotEval(refresh = false) {
-            const overallBody = document.getElementById('fewShotOverallBody');
-            const charBody = document.getElementById('perCharTableBody');
-            if (refresh) {
-                overallBody.innerHTML = '<tr><td colspan="4" style="padding:6px 8px;">1回・2回・3回と全46文字の精度を計算中...</td></tr>';
+        async function switchCollectSubTab(mode) {
+            document.getElementById('subTabHiragana').classList.toggle('active', mode === 'hiragana');
+            document.getElementById('subTabWords').classList.toggle('active', mode === 'words');
+            document.getElementById('collectHiraganaWrap').style.display = mode === 'hiragana' ? 'block' : 'none';
+            document.getElementById('collectWordsWrap').style.display = mode === 'words' ? 'block' : 'none';
+            await setDataMode(mode);
+        }
+
+        /* ========== SVGロボットハンド更新 ========== */
+        function fingerColor(bend) {
+            // 0% = 伸ばす(エメラルド) -> 100% = 曲げる(インディゴ/ブルー)
+            if (bend < 25) return '#10b981';
+            if (bend < 60) return '#38bdf8';
+            return '#3b82f6';
+        }
+
+        function updateVirtualHand(hs, ledColor) {
+            if (!hs) return;
+            const thumb = Math.max(0, Math.min(100, Number(hs.thumb || 0)));
+            const index = Math.max(0, Math.min(100, Number(hs.index || 0)));
+            const middle = Math.max(0, Math.min(100, Number(hs.middle || 0)));
+            const ring = Math.max(0, Math.min(100, Number(hs.ring || 0)));
+            const pinky = Math.max(0, Math.min(100, Number(hs.pinky || 0)));
+            const wrist = Math.max(0, Math.min(180, Number(hs.wrist ?? 90)));
+
+            // バーと数値の更新
+            const pairs = [
+                ['Thumb', thumb], ['Index', index], ['Middle', middle], ['Ring', ring], ['Pinky', pinky]
+            ];
+            pairs.forEach(([name, val]) => {
+                const bar = document.getElementById(`bar${name}`);
+                const lbl = document.getElementById(`val${name}`);
+                if (bar) bar.style.width = `${val}%`;
+                if (lbl) lbl.innerText = `${val}%`;
+            });
+
+            const wristLbl = document.getElementById('valWrist');
+            if (wristLbl) wristLbl.innerText = `手首: ${wrist}°`;
+            const svgWrist = document.getElementById('svgWristLabel');
+            if (svgWrist) svgWrist.textContent = `手首 ${wrist}°`;
+
+            // 手首回転（90°を中心に -32°〜+32°）
+            const rotDeg = ((wrist - 90) * 0.42).toFixed(1);
+            const palmGroup = document.getElementById('handPalmGroup');
+            if (palmGroup) palmGroup.setAttribute('transform', `rotate(${rotDeg} 110 166)`);
+
+            // 4本指の伸縮アニメーション（曲げるほど短くなり手のひら側へ折りたたまれる）
+            const fingerSpecs = [
+                { seg: 'indexSeg', joint: 'indexJoint', baseY: 94, maxH: 66, minH: 20, val: index },
+                { seg: 'middleSeg', joint: 'middleJoint', baseY: 92, maxH: 74, minH: 22, val: middle },
+                { seg: 'ringSeg', joint: 'ringJoint', baseY: 93, maxH: 68, minH: 21, val: ring },
+                { seg: 'pinkySeg', joint: 'pinkyJoint', baseY: 96, maxH: 54, minH: 18, val: pinky },
+            ];
+            fingerSpecs.forEach(f => {
+                const h = f.maxH - (f.maxH - f.minH) * (f.val / 100);
+                const y = f.baseY - h;
+                const segEl = document.getElementById(f.seg);
+                const jEl = document.getElementById(f.joint);
+                if (segEl) {
+                    segEl.setAttribute('y', y.toFixed(1));
+                    segEl.setAttribute('height', h.toFixed(1));
+                    segEl.setAttribute('fill', fingerColor(f.val));
+                }
+                if (jEl) {
+                    const jy = y + h * 0.48;
+                    jEl.setAttribute('y1', jy.toFixed(1));
+                    jEl.setAttribute('y2', jy.toFixed(1));
+                }
+            });
+
+            // 親指は回転角と長さで折り曲げを表現
+            const thumbSeg = document.getElementById('thumbSeg1');
+            if (thumbSeg) {
+                const tAngle = -42 + (thumb / 100) * 86; // -42°(開く) -> +44°(手のひらへ曲げる)
+                const tH = 38 - (thumb / 100) * 12;
+                thumbSeg.setAttribute('height', tH.toFixed(1));
+                thumbSeg.setAttribute('y', (132 - tH).toFixed(1));
+                thumbSeg.setAttribute('transform', `rotate(${tAngle.toFixed(1)} 56 132)`);
+                thumbSeg.setAttribute('fill', fingerColor(thumb));
             }
+
+            // LED色とステータス表示
+            const ledDot = document.getElementById('svgHandLed');
+            if (ledDot) {
+                ledDot.setAttribute('fill', ledColor === 'blue' ? '#3b82f6' : '#10b981');
+            }
+            const svgBox = document.getElementById('handSvgBox');
+            if (svgBox) svgBox.classList.toggle('moving', Boolean(hs.is_moving));
+
+            const actLbl = document.getElementById('handActionLabel');
+            if (actLbl && hs.label) actLbl.innerText = hs.label;
+
+            const stepBadge = document.getElementById('handStepBadge');
+            if (stepBadge) {
+                if (hs.total_steps && hs.total_steps > 1 && hs.is_moving) {
+                    stepBadge.style.display = 'inline-block';
+                    stepBadge.innerText = `${hs.step_idx} / ${hs.total_steps}`;
+                } else {
+                    stepBadge.style.display = 'none';
+                }
+            }
+        }
+
+        let pendingUserMessage = null;
+        let latestServerHistory = [];
+        let latestCameraBuffer = "";
+
+        /* ========== 会話タイムライン描画 ========== */
+        function renderDialogueHistory(history, isBusy = false) {
+            const container = document.getElementById('chatTimeline');
+            if (!container) return;
+            const list = Array.isArray(history) ? history : [];
+            latestServerHistory = list;
+
+            const pendKey = pendingUserMessage ? `${pendingUserMessage.text}:${pendingUserMessage.time}` : "";
+            const hash = JSON.stringify([
+                list.map(x => [x.id, x.reply_jp, x.uhand_command]),
+                pendKey,
+                Boolean(isBusy)
+            ]);
+            if (hash === lastHistoryHash) return;
+            lastHistoryHash = hash;
+
+            if (list.length === 0 && !pendingUserMessage && !isBusy) {
+                container.innerHTML = `
+                    <div class="chat-empty" id="chatEmptyPlaceholder">
+                        <strong>手話またはテキストで話しかけてみてください</strong>
+                        カメラで認識した手話、または下の入力欄の言葉に対してローカルLLMが返答を考え、右下のロボットハンドとuHand実機が連動して動きます。
+                    </div>
+                `;
+                return;
+            }
+
+            let html = list.map(d => {
+                const rawNote = (d.input_raw && d.input_raw !== d.understood)
+                    ? `（認識生テキスト: ${escapeHtml(d.input_raw)}）`
+                    : '';
+                const steps = Array.isArray(d.steps) ? d.steps : [];
+                const stepNames = steps.map(s => s.label).filter(Boolean).slice(0, 6).join(' → ');
+                const actionBadge = d.action_type === 'sign'
+                    ? `指文字: ${escapeHtml(d.reply_reading || d.reply_hiragana || d.action_description || '')}`
+                    : `動作: ${escapeHtml(d.action_description || 'ジェスチャー')}`;
+                const modelMeta = `${escapeHtml(d.model || 'LLM')}${d.elapsed_sec ? ` • ${d.elapsed_sec}秒` : ''} • ${escapeHtml(d.timestamp || '')}`;
+
+                return `
+                    <div class="chat-turn">
+                        <div class="chat-bubble-user">
+                            <div>${escapeHtml(d.understood || d.input_raw)}</div>
+                            ${rawNote ? `<div class="meta">${rawNote}</div>` : ''}
+                        </div>
+                        <div class="chat-bubble-ai">
+                            <div class="ai-reply-main">${escapeHtml(d.reply_jp)}</div>
+                            <div class="ai-action-row">
+                                <span class="action-chip">${actionBadge}</span>
+                                ${stepNames ? `<span class="step-seq">${escapeHtml(stepNames)}</span>` : ''}
+                            </div>
+                            <div class="ai-footer">
+                                <span>${modelMeta}</span>
+                                <button class="btn btn-sm" onclick="replayDialogueMotion(${Number(d.id)})">▶ もう一度動かす</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (pendingUserMessage) {
+                html += `
+                    <div class="chat-turn">
+                        <div class="chat-bubble-user">
+                            <div>${escapeHtml(pendingUserMessage.text)}</div>
+                            <div class="meta">${escapeHtml(pendingUserMessage.time)} • 送信済み</div>
+                        </div>
+                        <div class="chat-bubble-typing">
+                            <span class="typing-dots"><span></span><span></span><span></span></span>
+                            <span>uHand が入力中...</span>
+                        </div>
+                    </div>
+                `;
+            } else if (isBusy) {
+                html += `
+                    <div class="chat-turn">
+                        <div class="chat-bubble-typing">
+                            <span class="typing-dots"><span></span><span></span><span></span></span>
+                            <span>uHand が返答を入力中...</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function replayDialogueMotion(dialogueId) {
             try {
-                const res = await fetch(`/api/eval/fewshot?refresh=${refresh}`);
-                const json = await res.json();
-                if (json.status !== 'success' || !json.data) return;
-                const ov = json.data.overall;
-                const rows = [
-                    { name: "従来①: 生座標そのまま (126次元)", d: ov.raw_126, bold: false },
-                    { name: "従来②: 位置・サイズ正規化のみ (126次元)", d: ov.norm_126, bold: false },
-                    { name: "提案手法: 幾何正規化＋指角度＋軌跡特徴 (238次元)", d: ov.proposed_238, bold: true },
-                    { name: "uHand変換後: 5本指サーボ角度のみ (5次元)", d: ov.uhand_5, bold: false }
-                ];
-                overallBody.innerHTML = rows.map(r => `
-                    <tr style="border-top: 1px solid var(--border); ${r.bold ? 'font-weight:700; color: var(--success);' : ''}">
-                        <td style="padding: 5px 8px;">${r.name}</td>
-                        <td style="padding: 5px 8px; text-align: right; font-family: var(--font-mono);">${r.d['1']}%</td>
-                        <td style="padding: 5px 8px; text-align: right; font-family: var(--font-mono);">${r.d['2']}%</td>
-                        <td style="padding: 5px 8px; text-align: right; font-family: var(--font-mono);">${r.d['3']}%</td>
-                    </tr>
-                `).join('');
-
-                charBody.innerHTML = json.data.per_character.map(c => `
-                    <tr style="border-top: 1px solid var(--border);">
-                        <td style="padding: 4px 6px; font-weight: 700;">${c.kana} <span style="color:var(--text-muted); font-weight:400;">(${c.romaji}${c.is_dynamic ? '・動' : ''})</span></td>
-                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono); color: var(--text-secondary);">${c.raw_1shot_acc}%</td>
-                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono); color: ${c.shot1_acc >= 90 ? 'var(--success)' : 'var(--warning)'};">${c.shot1_acc}%</td>
-                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono); color: ${c.shot2_acc >= 90 ? 'var(--success)' : 'var(--warning)'};">${c.shot2_acc}%</td>
-                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono); font-weight: 700; color: var(--success);">${c.shot3_acc}%</td>
-                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono);">${c.uhand_acc}%</td>
-                        <td style="padding: 4px 6px; color: var(--text-secondary);">1回:${c.confused_with_1shot} / uHand:${c.confused_with_uhand}</td>
-                    </tr>
-                `).join('');
-                if (refresh) showToast("1回・2回・3回＆文字別精度の計算が完了しました");
+                const res = await fetch(`/api/dialogue/replay/${dialogueId}`, { method: 'POST' });
+                const data = await res.json();
+                showToast(data.message, data.status !== 'success');
             } catch (e) {
-                console.error(e);
+                showToast("再実演に失敗しました", true);
             }
         }
 
+        async function clearDialogueHistory() {
+            await fetch('/api/dialogue/clear', { method: 'POST' });
+            lastHistoryHash = "";
+            renderDialogueHistory([]);
+            showToast("会話履歴をクリアしました");
+        }
+
+        async function runHandPreset(name) {
+            try {
+                const res = await fetch(`/api/hand/preset/${name}`, { method: 'POST' });
+                const data = await res.json();
+                showToast(data.message, data.status !== 'success');
+            } catch (e) {
+                showToast("ハンド操作エラー", true);
+            }
+        }
+
+        async function stopHandMotion() {
+            try {
+                const res = await fetch('/api/hand/stop', { method: 'POST' });
+                const data = await res.json();
+                showToast(data.message);
+            } catch (e) {
+                showToast("停止コマンドの送信に失敗しました", true);
+            }
+        }
+
+        /* ========== Ollama 対話 & 設定 ========== */
+        async function loadOllamaModels(showFeedback = false) {
+            try {
+                const res = await fetch('/api/ollama/models');
+                const data = await res.json();
+                const sel = document.getElementById('ollamaModelSelect');
+                const statusEl = document.getElementById('settingsOllamaStatus');
+
+                if (sel && Array.isArray(data.models) && data.models.length > 0) {
+                    sel.innerHTML = data.models.map(m =>
+                        `<option value="${escapeHtml(m)}" ${m === data.selected_model ? 'selected' : ''}>${escapeHtml(m)}</option>`
+                    ).join('');
+                }
+                if (statusEl) {
+                    statusEl.innerText = data.connected
+                        ? `接続中 (${data.models.length}モデル利用可能)`
+                        : "未接続（パターン即答で動作）";
+                    statusEl.style.color = data.connected ? 'var(--success)' : 'var(--warning)';
+                }
+                if (data.reply_mode) {
+                    const rm = document.getElementById('replyModeSelect');
+                    if (rm) rm.value = data.reply_mode;
+                }
+                if (data.motion_style) {
+                    const ms = document.getElementById('motionStyleSelect');
+                    if (ms) ms.value = data.motion_style;
+                }
+                if (showFeedback) {
+                    showToast(data.connected
+                        ? `Ollamaモデルを${data.models.length}件取得しました`
+                        : "Ollamaに接続できませんでした（パターン即答は利用可能です）", !data.connected);
+                }
+            } catch (e) {
+                if (showFeedback) showToast("Ollamaモデルの取得に失敗しました", true);
+            }
+        }
+
+        async function saveOllamaConfig() {
+            const modelEl = document.getElementById('ollamaModelSelect');
+            const model = modelEl ? modelEl.value : 'qwen2.5:14b';
+            const replyMode = document.getElementById('replyModeSelect').value;
+            const motionStyle = document.getElementById('motionStyleSelect').value;
+
+            await fetch('/api/ollama/config', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    model,
+                    reply_mode: replyMode,
+                    motion_style: motionStyle,
+                    auto_reply: ollamaAutoReply
+                })
+            });
+        }
+
+        async function toggleOllamaAutoReply() {
+            ollamaAutoReply = !ollamaAutoReply;
+            await saveOllamaConfig();
+            const btn = document.getElementById('btnOllamaAuto');
+            btn.innerText = ollamaAutoReply ? "自動返答: ON" : "自動返答: OFF";
+            btn.className = ollamaAutoReply ? "btn btn-sm btn-success" : "btn btn-sm";
+            showToast(ollamaAutoReply
+                ? "自動返答を ON にしました（手話のあと手を下ろすと自動で返答します）"
+                : "自動返答を OFF にしました");
+        }
+
+        async function runOllamaDialogue(overrideText = "", useBufferOnly = false, styleOverride = null) {
+            const btn = document.getElementById('btnOllamaReply');
+            const inputEl = document.getElementById('dialogueInput');
+            const replyMode = document.getElementById('replyModeSelect').value;
+            const motionStyle = styleOverride || document.getElementById('motionStyleSelect').value;
+            const modelEl = document.getElementById('ollamaModelSelect');
+            const model = modelEl ? modelEl.value : undefined;
+
+            const inputText = useBufferOnly
+                ? ""
+                : (overrideText || (inputEl ? inputEl.value.trim() : ""));
+            const displayInput = inputText || latestCameraBuffer.trim();
+
+            if (!displayInput) {
+                showToast("手話または文字を入力してから送信してください", true);
+                return;
+            }
+
+            // メッセージアプリ風に送信直後に自分の吹き出し＋「入力中...」を表示
+            if (inputEl && !overrideText && !useBufferOnly) inputEl.value = "";
+            const now = new Date();
+            const hhmmss = now.toTimeString().slice(0, 8);
+            pendingUserMessage = { text: displayInput, time: hhmmss };
+            renderDialogueHistory(latestServerHistory, true);
+
+            btn.setAttribute('disabled', 'true');
+
+            try {
+                const res = await fetch('/api/ollama/dialogue', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        text: inputText,
+                        model,
+                        reply_mode: replyMode,
+                        motion_style: motionStyle,
+                        clear_buffer: true
+                    })
+                });
+                const data = await res.json();
+                pendingUserMessage = null;
+                if (data.status === 'success' && data.dialogue) {
+                    const nextHist = [...latestServerHistory.filter(x => x.id !== data.dialogue.id), data.dialogue];
+                    renderDialogueHistory(nextHist, false);
+                    showToast(`返答「${data.dialogue.reply_jp}」に合わせて手を動かします`);
+                } else {
+                    renderDialogueHistory(latestServerHistory, false);
+                    showToast(data.message || "手話または文字を入力してから実行してください", true);
+                }
+            } catch (e) {
+                pendingUserMessage = null;
+                renderDialogueHistory(latestServerHistory, false);
+                showToast("通信エラーが発生しました", true);
+            } finally {
+                btn.removeAttribute('disabled');
+            }
+        }
+
+        /* ========== ポーリング（状態同期） ========== */
+        function startStatusPolling() {
+            setInterval(async () => {
+                try {
+                    const res = await fetch('/api/status');
+                    const st = await res.json();
+
+                    // カメラ状態
+                    if (st.camera_active !== cameraRunning && !cameraToggling) {
+                        cameraRunning = st.camera_active;
+                        const feed = document.getElementById('cameraFeed');
+                        const btn = document.getElementById('btnToggleCam');
+                        if (cameraRunning) {
+                            feed.classList.remove('stopped');
+                            if (!feed.src || !feed.src.includes('/video_feed')) {
+                                feed.src = `/video_feed?t=${Date.now()}`;
+                            }
+                            btn.innerText = "カメラ停止";
+                        } else {
+                            feed.src = "";
+                            feed.classList.add('stopped');
+                            btn.innerText = "カメラ起動";
+                        }
+                    }
+
+                    // 移動量
+                    const velEl = document.getElementById('liveVelocity');
+                    if (velEl) velEl.innerText = `${Number(st.velocity || 0).toFixed(3)}`;
+
+                    // 認識バッファ
+                    const buf = st.text_buffer || "";
+                    latestCameraBuffer = buf;
+                    const textOut = document.getElementById('textOutput');
+                    const collectOut = document.getElementById('collectTextOutput');
+                    const btnSendBuf = document.getElementById('btnSendRecognized');
+                    if (buf) {
+                        if (textOut) { textOut.innerText = buf; textOut.classList.remove('empty'); }
+                        if (collectOut) { collectOut.innerText = buf; collectOut.classList.remove('empty'); }
+                        if (btnSendBuf) btnSendBuf.style.display = 'inline-flex';
+                    } else {
+                        if (textOut) {
+                            textOut.innerText = "カメラに手話を映すとここに文字が溜まります（そのまま Enter で返答）";
+                            textOut.classList.add('empty');
+                        }
+                        if (collectOut) {
+                            collectOut.innerText = "カメラに手をかざすとここに認識結果が表示されます";
+                            collectOut.classList.add('empty');
+                        }
+                        if (btnSendBuf) btnSendBuf.style.display = 'none';
+                    }
+
+                    // 現在のリアルタイム判定
+                    const classLabel = document.getElementById('predClassLabel');
+                    const confLabel = document.getElementById('predConfLabel');
+                    const colClass = document.getElementById('collectPredClass');
+                    const colConf = document.getElementById('collectPredConf');
+
+                    if (st.pred_class && st.pred_class !== "--") {
+                        const name = st.task_mode === "hiragana"
+                            ? (ROMAJI_TO_KANA[st.pred_class] || st.pred_class)
+                            : (customWords[st.pred_class] || st.pred_class);
+                        const isDyn = (st.task_mode === "words") || DYNAMIC_HIRAGANA.has(st.pred_class);
+                        const stateStr = isDyn ? "動き判定" : (st.is_stable ? "静止" : "移動中");
+                        const confText = `${(st.confidence * 100).toFixed(0)}% ・ ${stateStr}`;
+                        const cls = `live-pred-sub ${(st.is_stable || isDyn) ? 'stable' : ''}`;
+
+                        if (classLabel) classLabel.innerText = name;
+                        if (confLabel) { confLabel.innerText = confText; confLabel.className = cls; }
+                        if (colClass) colClass.innerText = name;
+                        if (colConf) { colConf.innerText = confText; colConf.className = cls; }
+                    } else {
+                        if (classLabel) classLabel.innerText = "--";
+                        if (confLabel) { confLabel.innerText = "手なし"; confLabel.className = "live-pred-sub"; }
+                        if (colClass) colClass.innerText = "--";
+                        if (colConf) { colConf.innerText = "手なし"; colConf.className = "live-pred-sub"; }
+                    }
+
+                    // カメラ・接続情報
+                    const connBadge = document.getElementById('connInfoBadge');
+                    if (connBadge && st.camera_source_label) connBadge.innerText = st.camera_source_label;
+                    const setConn = document.getElementById('settingsConnInfo');
+                    if (setConn && st.uhand_conn_info) setConn.innerText = `状態: ${st.uhand_conn_info}`;
+
+                    // ヘッダー Ollama 状態バッジ
+                    const olPill = document.getElementById('headerOllamaBadge');
+                    const olText = document.getElementById('headerOllamaText');
+                    if (olPill && olText) {
+                        if (st.ollama_busy) {
+                            olPill.className = 'pill busy';
+                            olText.innerText = `LLM応答中...`;
+                        } else if (st.ollama_connected) {
+                            olPill.className = 'pill ok';
+                            olText.innerText = `Ollama: ${st.ollama_model || 'ready'}`;
+                        } else {
+                            olPill.className = 'pill warn';
+                            olText.innerText = `パターン即答モード`;
+                        }
+                    }
+
+                    // ヘッダー LED バッジ
+                    const ledPill = document.getElementById('ledStatusBadge');
+                    const ledText = document.getElementById('ledStatusText');
+                    if (ledPill && ledText) {
+                        if (st.led_color === 'blue') {
+                            ledPill.className = 'pill busy';
+                            ledText.innerText = "LED: 青 [動作中]";
+                        } else {
+                            ledPill.className = 'pill ok';
+                            ledText.innerText = "LED: 緑 [読取]";
+                        }
+                    }
+
+                    // SVGハンド・リアルタイム字幕・会話履歴の同期
+                    updateVirtualHand(st.hand_state, st.led_color);
+                    updateSubtitleBar(st.subtitle, st.ollama_busy || Boolean(pendingUserMessage));
+                    renderDialogueHistory(st.dialogue_history, st.ollama_busy);
+                } catch (e) {}
+            }, 90);
+        }
+
+        let currentSubtitleDialogueId = null;
+        let lastSubtitleRenderKey = "";
+
+        function updateSubtitleBar(sub, isBusy) {
+            const bar = document.getElementById('subtitleBar');
+            const badge = document.getElementById('subtitleBadge');
+            const textEl = document.getElementById('subtitleReplyText');
+            const stripEl = document.getElementById('subtitleKanaStrip');
+            const replayBtn = document.getElementById('btnSubReplay');
+            const clearBtn = document.getElementById('btnSubClear');
+            if (!bar || !textEl || !stripEl) return;
+
+            if (isBusy) {
+                bar.classList.add('signing');
+                badge.className = 'subtitle-badge active';
+                badge.innerText = 'LLM 思考中...';
+                textEl.className = 'subtitle-reply-text';
+                textEl.innerText = 'ローカルLLMが返答文と五十音の指文字を考えています...';
+                stripEl.innerHTML = '';
+                replayBtn.style.display = 'none';
+                clearBtn.style.display = 'none';
+                lastSubtitleRenderKey = "__busy__";
+                return;
+            }
+
+            if (!sub || !sub.visible || !sub.reply_jp) {
+                if (lastSubtitleRenderKey === "__idle__") return;
+                lastSubtitleRenderKey = "__idle__";
+                bar.classList.remove('signing');
+                badge.className = 'subtitle-badge';
+                badge.innerText = 'LLM 字幕';
+                textEl.className = 'subtitle-reply-text idle';
+                textEl.innerText = '手話またはテキストで話しかけると、ここにローカルLLMの返答字幕と五十音の実演位置が表示されます';
+                stripEl.innerHTML = '';
+                replayBtn.style.display = 'none';
+                clearBtn.style.display = 'none';
+                currentSubtitleDialogueId = null;
+                return;
+            }
+
+            const renderKey = JSON.stringify([
+                sub.dialogue_id,
+                sub.reply_jp,
+                sub.active_char_idx,
+                sub.is_signing,
+                sub.active_char_label,
+                (sub.sign_chars || []).length
+            ]);
+            if (renderKey === lastSubtitleRenderKey) return;
+            lastSubtitleRenderKey = renderKey;
+
+            currentSubtitleDialogueId = sub.dialogue_id || null;
+            bar.classList.toggle('signing', Boolean(sub.is_signing));
+            badge.className = sub.is_signing ? 'subtitle-badge active' : 'subtitle-badge';
+            badge.innerText = sub.is_signing
+                ? (sub.active_char_label || '五十音 実演中')
+                : 'LLM 返答字幕';
+
+            textEl.className = 'subtitle-reply-text';
+            textEl.innerText = `「${sub.reply_jp}」`;
+
+            const chars = Array.isArray(sub.sign_chars) ? sub.sign_chars : [];
+            const activeIdx = Number(sub.active_char_idx ?? -1);
+            if (chars.length > 0) {
+                stripEl.innerHTML = chars.map(c => {
+                    if (c.is_pause) {
+                        return `<span class="sub-char pause">${escapeHtml(c.display)}</span>`;
+                    }
+                    let cls = 'sub-char';
+                    if (c.idx === activeIdx && sub.is_signing) cls += ' active';
+                    else if (c.idx < activeIdx) cls += ' done';
+                    const hint = (c.sign && c.display !== c.sign)
+                        ? `<span class="sub-char-hint">(${escapeHtml(c.sign)})</span>`
+                        : '';
+                    return `<span class="${cls}">${escapeHtml(c.display)}${hint}</span>`;
+                }).join('');
+            } else if (sub.active_char_label) {
+                stripEl.innerHTML = `<span class="sub-char ${sub.is_signing ? 'active' : 'done'}">${escapeHtml(sub.active_char_label)}</span>`;
+            } else {
+                stripEl.innerHTML = '';
+            }
+
+            replayBtn.style.display = currentSubtitleDialogueId ? 'inline-flex' : 'none';
+            clearBtn.style.display = 'inline-flex';
+        }
+
+        async function replaySubtitleMotion() {
+            if (!currentSubtitleDialogueId) return;
+            await replayDialogueMotion(currentSubtitleDialogueId);
+        }
+
+        async function clearSubtitle() {
+            await fetch('/api/subtitle/clear', { method: 'POST' });
+            lastSubtitleRenderKey = "";
+            updateSubtitleBar(null, false);
+        }
+
+        /* ========== カメラ制御 ========== */
+        async function toggleCamera() {
+            if (cameraToggling) return;
+            cameraToggling = true;
+            const feed = document.getElementById('cameraFeed');
+            const btn = document.getElementById('btnToggleCam');
+            try {
+                if (cameraRunning) {
+                    btn.innerText = "停止中...";
+                    await fetch('/api/camera/stop', { method: 'POST' });
+                    cameraRunning = false;
+                    feed.src = "";
+                    feed.classList.add('stopped');
+                    btn.innerText = "カメラ起動";
+                } else {
+                    btn.innerText = "起動中...";
+                    const res = await fetch('/api/camera/start', { method: 'POST' });
+                    const data = await res.json();
+                    if (data.camera_active) {
+                        cameraRunning = true;
+                        feed.classList.remove('stopped');
+                        feed.src = `/video_feed?t=${Date.now()}`;
+                        btn.innerText = "カメラ停止";
+                    } else {
+                        btn.innerText = "カメラ起動";
+                        showToast("カメラを開けませんでした", true);
+                    }
+                }
+            } catch (e) {
+                showToast("カメラ操作中にエラーが発生しました", true);
+            } finally {
+                cameraToggling = false;
+            }
+        }
+
+        async function applyVideoSource() {
+            const path = document.getElementById('videoSourcePath').value.trim();
+            if (!path) return;
+            await switchCameraSource(path);
+        }
+
+        async function switchCameraSource(src) {
+            const res = await fetch('/api/settings/video_source', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ path: String(src) })
+            });
+            const data = await res.json();
+            const vp = document.getElementById('videoSourcePath');
+            if (vp) vp.value = String(src);
+            showToast(data.message, data.status !== 'success');
+            if (data.camera_active) {
+                cameraRunning = true;
+                const feed = document.getElementById('cameraFeed');
+                feed.classList.remove('stopped');
+                feed.src = `/video_feed?t=${Date.now()}`;
+                document.getElementById('btnToggleCam').innerText = "カメラ停止";
+            }
+        }
+
+        async function resetToWebcam() { await switchCameraSource("0"); }
+
+        async function autoConnectUHand(silent = false) {
+            try {
+                if (!silent) showToast("uHand カメラと USB ポートを自動検索しています...");
+                const res = await fetch('/api/uhand/autoconnect', { method: 'POST' });
+                const data = await res.json();
+                if (data.uhand_ip) {
+                    const ipEl = document.getElementById('uhandIp');
+                    if (ipEl) ipEl.value = data.uhand_ip;
+                }
+                if (data.camera_active) {
+                    cameraRunning = true;
+                    const feed = document.getElementById('cameraFeed');
+                    feed.classList.remove('stopped');
+                    feed.src = `/video_feed?t=${Date.now()}`;
+                    document.getElementById('btnToggleCam').innerText = "カメラ停止";
+                }
+                if (!silent) showToast(data.message, data.status === 'error');
+            } catch (e) {
+                if (!silent) showToast("自動接続エラー", true);
+            }
+        }
+
+        /* ========== uHand 設定 ========== */
+        async function toggleUHandSync() {
+            uhandEnabled = !uhandEnabled;
+            await saveUHandConfig();
+            const btn = document.getElementById('btnToggleUHand');
+            btn.innerText = uhandEnabled ? "uHand 送信: ON" : "uHand 送信: OFF";
+            btn.className = uhandEnabled ? "btn btn-success" : "btn";
+            showToast(uhandEnabled ? "uHand への送信を ON にしました" : "uHand への送信を OFF にしました（画面モニターのみ動作）");
+        }
+
+        async function saveUHandConfig() {
+            const ip = document.getElementById('uhandIp').value.trim() || "192.168.5.1";
+            const port = parseInt(document.getElementById('uhandPort').value) || 8888;
+            const mode = document.getElementById('uhandMode').value;
+            await fetch('/api/uhand/config', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ enabled: uhandEnabled, ip, port, mode })
+            });
+        }
+
+        async function clearText() { await fetch('/api/clear_text', { method: 'POST' }); }
+        async function backspaceText() { await fetch('/api/backspace_text', { method: 'POST' }); }
+
+        /* ========== データ収集（五十音・単語） ========== */
         async function setDataMode(mode) {
             currentMode = mode;
             document.querySelectorAll('.mode-label').forEach(el => {
@@ -1176,9 +2501,7 @@
                 await fetch(`/api/mode/${mode}`, { method: 'POST' });
                 deselect();
                 updateCounts();
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) {}
         }
 
         function renderKanaGrid() {
@@ -1240,7 +2563,6 @@
                         mTag.innerText = "動";
                         cell.appendChild(mTag);
                     }
-
                     grid.appendChild(cell);
                 });
             });
@@ -1251,22 +2573,17 @@
                 const res = await fetch('/api/words');
                 customWords = await res.json();
                 renderWordsGrid();
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) {}
         }
 
         function renderWordsGrid() {
             const grid = document.getElementById('wordsGrid');
             grid.innerHTML = "";
             const keys = Object.keys(customWords);
-            document.getElementById('wordsSummary').innerText = `${keys.length} 語`;
-
             if (keys.length === 0) {
-                grid.innerHTML = '<div style="color:var(--text-muted); font-size:0.82rem; padding:0.75rem;">単語がまだ登録されていません</div>';
+                grid.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; padding:0.7rem;">単語がまだ登録されていません</div>';
                 return;
             }
-
             keys.forEach(k => {
                 const item = document.createElement('div');
                 item.className = "word-item";
@@ -1289,10 +2606,7 @@
                 const del = document.createElement('button');
                 del.className = "word-delete-btn";
                 del.innerText = "×";
-                del.onclick = (e) => {
-                    e.stopPropagation();
-                    deleteWord(k);
-                };
+                del.onclick = (e) => { e.stopPropagation(); deleteWord(k); };
 
                 item.appendChild(kana);
                 item.appendChild(romaji);
@@ -1308,12 +2622,10 @@
             const romajiInput = document.getElementById('newWordRomaji');
             const kana = kanaInput.value.trim();
             const romaji = romajiInput.value.trim().toLowerCase();
-
             if (!kana || !romaji) {
                 showToast("日本語とローマ字IDの両方を入力してください", true);
                 return;
             }
-
             try {
                 const res = await fetch('/api/words/add', {
                     method: 'POST',
@@ -1346,9 +2658,7 @@
                     deselect();
                     showToast(data.message);
                 }
-            } catch (e) {
-                showToast("削除に失敗しました", true);
-            }
+            } catch (e) { showToast("削除に失敗しました", true); }
         }
 
         function updateGuidePanel() {
@@ -1388,10 +2698,10 @@
                 guideThumb.style.display = 'block';
                 hintText.innerText = isDynamic
                     ? "Spaceで開始し、手本の矢印どおりに手を動かしてからSpaceで止めます。"
-                    : "手本の形を作ってからSpaceを押し、そのまま1〜2秒保ってSpaceで止めます。";
+                    : "手本の形を作ってからSpaceを押し、1〜2秒保ってSpaceで止めます。";
             } else {
                 guideThumb.style.display = 'none';
-                hintText.innerText = `Spaceで録画を開始し、「${name}」の動作をしてからSpaceで止めます。`;
+                hintText.innerText = `Spaceで開始し、「${name}」の動作をしてからSpaceで止めます。`;
             }
 
             if (!isRecording) {
@@ -1423,7 +2733,6 @@
                 fileCounts = await res.json();
                 let total = 0, filled = 0;
                 const labels = Object.keys(fileCounts);
-
                 labels.forEach(l => {
                     const c = fileCounts[l];
                     total += c;
@@ -1434,16 +2743,14 @@
                         badge.classList.toggle('has-data', c > 0);
                     }
                 });
-
-                if (currentMode === "hiragana") {
-                    document.getElementById('hiraganaSummary').innerText = `${filled} / ${labels.length} 文字（計 ${total} 件）`;
-                } else {
-                    document.getElementById('wordsSummary').innerText = `${labels.length} 語（計 ${total} 件）`;
+                const sumEl = document.getElementById('collectSummary');
+                if (sumEl) {
+                    sumEl.innerText = currentMode === "hiragana"
+                        ? `${filled} / ${labels.length} 文字（計 ${total} 件）`
+                        : `${labels.length} 語（計 ${total} 件）`;
                 }
                 if (activeLabel) updateGuidePanel();
-            } catch (e) {
-                console.error(e);
-            }
+            } catch (e) {}
         }
 
         async function toggleRecording() {
@@ -1469,9 +2776,7 @@
                         }, 100);
                         document.getElementById('btnDeleteLast').setAttribute('disabled', 'true');
                     }
-                } catch (e) {
-                    showToast("録画開始に失敗しました", true);
-                }
+                } catch (e) { showToast("録画開始に失敗しました", true); }
             } else {
                 clearInterval(recInterval);
                 try {
@@ -1490,9 +2795,7 @@
                         document.getElementById('btnDeleteLast').removeAttribute('disabled');
                     }
                     updateCounts();
-                } catch (e) {
-                    showToast("録画停止中にエラーが発生しました", true);
-                }
+                } catch (e) { showToast("録画停止中にエラーが発生しました", true); }
             }
         }
 
@@ -1500,31 +2803,24 @@
             try {
                 const res = await fetch('/api/record/delete_last', { method: 'POST' });
                 const data = await res.json();
+                showToast(data.message, data.status !== 'success');
                 if (data.status === 'success') {
-                    showToast(data.message);
                     updateCounts();
                     document.getElementById('btnDeleteLast').setAttribute('disabled', 'true');
-                } else {
-                    showToast(data.message, true);
                 }
-            } catch (e) {
-                showToast("通信エラーが発生しました", true);
-            }
+            } catch (e) { showToast("通信エラー", true); }
         }
 
         async function clearClassRecords() {
             if (!activeLabel) return;
             const name = currentMode === "hiragana" ? ROMAJI_TO_KANA[activeLabel] : customWords[activeLabel];
             if (!confirm(`「${name}」の録画データをすべて削除しますか？`)) return;
-
             try {
                 const res = await fetch(`/api/record/clear_class/${activeLabel}`, { method: 'POST' });
                 const data = await res.json();
                 showToast(data.message);
                 updateCounts();
-            } catch (e) {
-                showToast("削除中にエラーが発生しました", true);
-            }
+            } catch (e) { showToast("削除中にエラーが発生しました", true); }
         }
 
         async function launchViewer() {
@@ -1537,147 +2833,57 @@
                 });
                 const data = await res.json();
                 showToast(data.message, data.status !== 'success');
-            } catch (e) {
-                showToast("ビューアの起動に失敗しました", true);
-            }
+            } catch (e) { showToast("ビューアの起動に失敗しました", true); }
         }
 
-        async function toggleCamera() {
-            if (cameraToggling) return;
-            cameraToggling = true;
-            const feed = document.getElementById('cameraFeed');
-            const btn = document.getElementById('btnToggleCam');
+        /* ========== 学習・精度・VLA ========== */
+        async function loadFewShotEval(refresh = false) {
+            const overallBody = document.getElementById('fewShotOverallBody');
+            const charBody = document.getElementById('perCharTableBody');
+            if (refresh) {
+                overallBody.innerHTML = '<tr><td colspan="4" style="padding:6px 8px;">1回・2回・3回と全46文字の精度を計算中...</td></tr>';
+            }
             try {
-                if (cameraRunning) {
-                    btn.innerText = "停止中...";
-                    await fetch('/api/camera/stop', { method: 'POST' });
-                    cameraRunning = false;
-                    feed.classList.add('stopped');
-                    feed.removeAttribute('src');
-                    btn.innerText = "カメラ再開";
-                    showToast("カメラを停止しました");
-                } else {
-                    btn.innerText = "起動中...";
-                    const res = await fetch('/api/camera/start', { method: 'POST' });
-                    const data = await res.json();
-                    if (data.camera_active) {
-                        cameraRunning = true;
-                        feed.classList.remove('stopped');
-                        feed.src = `/video_feed?t=${Date.now()}`;
-                        btn.innerText = "カメラ停止";
-                        showToast("カメラを起動しました");
-                    } else {
-                        btn.innerText = "カメラ再開";
-                        showToast("カメラの起動に失敗しました", true);
-                    }
-                }
-            } finally {
-                cameraToggling = false;
-            }
-        }
+                const res = await fetch(`/api/eval/fewshot?refresh=${refresh}`);
+                const json = await res.json();
+                if (json.status !== 'success' || !json.data) return;
+                const ov = json.data.overall;
+                const rows = [
+                    { name: "従来①: 生座標そのまま (126次元)", d: ov.raw_126, bold: false },
+                    { name: "従来②: 位置・サイズ正規化のみ (126次元)", d: ov.norm_126, bold: false },
+                    { name: "提案手法: 幾何正規化＋指角度＋軌跡特徴 (238次元)", d: ov.proposed_238, bold: true },
+                    { name: "uHand変換後: 5本指サーボ角度のみ (5次元)", d: ov.uhand_5, bold: false }
+                ];
+                overallBody.innerHTML = rows.map(r => `
+                    <tr style="border-top: 1px solid var(--border); ${r.bold ? 'font-weight:700; color: var(--success);' : ''}">
+                        <td style="padding: 5px 8px;">${r.name}</td>
+                        <td style="padding: 5px 8px; text-align: right; font-family: var(--font-mono);">${r.d['1']}%</td>
+                        <td style="padding: 5px 8px; text-align: right; font-family: var(--font-mono);">${r.d['2']}%</td>
+                        <td style="padding: 5px 8px; text-align: right; font-family: var(--font-mono);">${r.d['3']}%</td>
+                    </tr>
+                `).join('');
 
-        function startStatusPolling() {
-            setInterval(async () => {
-                try {
-                    const res = await fetch('/api/status');
-                    const st = await res.json();
-
-                    if (!cameraToggling && Boolean(st.camera_active) !== cameraRunning) {
-                        const feed = document.getElementById('cameraFeed');
-                        const btn = document.getElementById('btnToggleCam');
-                        cameraRunning = Boolean(st.camera_active);
-                        if (cameraRunning) {
-                            feed.classList.remove('stopped');
-                            if (!feed.getAttribute('src') || !feed.getAttribute('src').startsWith('/video_feed')) {
-                                feed.src = `/video_feed?t=${Date.now()}`;
-                            }
-                            btn.innerText = "カメラ停止";
-                        } else {
-                            feed.classList.add('stopped');
-                            feed.removeAttribute('src');
-                            btn.innerText = "カメラ再開";
-                        }
-                    }
-
-                    document.getElementById('liveVelocity').innerText = `移動量: ${st.velocity.toFixed(3)}`;
-
-                    const textOut = document.getElementById('textOutput');
-                    if (st.text_buffer) {
-                        textOut.innerText = st.text_buffer;
-                        textOut.classList.remove('empty');
-                    } else {
-                        textOut.innerText = "カメラに手をかざすと認識した文字がここに入力されます";
-                        textOut.classList.add('empty');
-                    }
-
-                    const classLabel = document.getElementById('predClassLabel');
-                    const confLabel = document.getElementById('predConfLabel');
-
-                    if (st.pred_class && st.pred_class !== "--") {
-                        const name = st.task_mode === "hiragana"
-                            ? (ROMAJI_TO_KANA[st.pred_class] || st.pred_class)
-                            : (customWords[st.pred_class] || st.pred_class);
-                        const isDyn = (st.task_mode === "words") || DYNAMIC_HIRAGANA.has(st.pred_class);
-                        classLabel.innerText = name;
-                        const stateStr = isDyn ? "動き判定" : (st.is_stable ? "静止" : "移動中");
-                        confLabel.innerText = `${(st.confidence * 100).toFixed(0)}% ・ ${stateStr}`;
-                        confLabel.className = `live-pred-sub ${(st.is_stable || isDyn) ? 'stable' : ''}`;
-                    } else {
-                        classLabel.innerText = "--";
-                        confLabel.innerText = "手なし";
-                        confLabel.className = "live-pred-sub";
-                    }
-
-                    const connBadge = document.getElementById('connInfoBadge');
-                    if (connBadge && st.camera_source_label) {
-                        connBadge.innerText = st.camera_source_label;
-                    }
-
-                    const ledBadge = document.getElementById('ledStatusBadge');
-                    if (ledBadge) {
-                        if (st.led_color === 'blue') {
-                            ledBadge.innerText = "LED: 青 [uHand 動作中]";
-                            ledBadge.style.background = "rgba(59,130,246,0.22)";
-                            ledBadge.style.color = "#60a5fa";
-                            ledBadge.style.borderColor = "rgba(59,130,246,0.5)";
-                        } else {
-                            ledBadge.innerText = "LED: 緑 [映像読取中]";
-                            ledBadge.style.background = "rgba(16,185,129,0.18)";
-                            ledBadge.style.color = "#10b981";
-                            ledBadge.style.borderColor = "rgba(16,185,129,0.4)";
-                        }
-                    }
-
-                    if (st.ollama_busy) {
-                        document.getElementById('ollamaReplyText').innerHTML = `<strong style="color:var(--primary);">返答を生成し、uHandへ手話コマンドを送信中 (LED:青)...</strong>`;
-                    } else if (st.last_dialogue) {
-                        const d = st.last_dialogue;
-                        document.getElementById('ollamaReplyText').innerHTML =
-                            `相手の手話: <strong>「${d.understood}」</strong> <span style="color:var(--text-muted);">(${d.input_raw})</span> ➔ ` +
-                            `返答: <strong style="color:var(--success);">「${d.reply_jp}」</strong> ` +
-                            `<span style="font-family:var(--font-mono); color:var(--primary);">[uHand手話: ${d.reply_hiragana} (${d.uhand_command})]</span>`;
-                    }
-                } catch (e) {}
-            }, 60);
-        }
-
-        async function clearText() {
-            await fetch('/api/clear_text', { method: 'POST' });
-        }
-
-        async function backspaceText() {
-            await fetch('/api/backspace_text', { method: 'POST' });
+                charBody.innerHTML = json.data.per_character.map(c => `
+                    <tr style="border-top: 1px solid var(--border);">
+                        <td style="padding: 4px 6px; font-weight: 700;">${c.kana} <span style="color:var(--text-muted); font-weight:400;">(${c.romaji}${c.is_dynamic ? '・動' : ''})</span></td>
+                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono); color: var(--text-secondary);">${c.raw_1shot_acc}%</td>
+                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono); color: ${c.shot1_acc >= 90 ? 'var(--success)' : 'var(--warning)'};">${c.shot1_acc}%</td>
+                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono); color: ${c.shot2_acc >= 90 ? 'var(--success)' : 'var(--warning)'};">${c.shot2_acc}%</td>
+                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono); font-weight: 700; color: var(--success);">${c.shot3_acc}%</td>
+                        <td style="padding: 4px 6px; text-align: right; font-family: var(--font-mono);">${c.uhand_acc}%</td>
+                        <td style="padding: 4px 6px; color: var(--text-secondary);">1回:${c.confused_with_1shot} / uHand:${c.confused_with_uhand}</td>
+                    </tr>
+                `).join('');
+                if (refresh) showToast("精度の再計算が完了しました");
+            } catch (e) {}
         }
 
         async function updateModelOneClick() {
             const btn = document.getElementById('btnQuickUpdateModel');
             const logBox = document.getElementById('trainLogs');
-            const origText = btn.innerText;
-            btn.innerText = "更新中...";
-            btn.setAttribute('disabled', 'true');
+            if (btn) { btn.innerText = "更新中..."; btn.setAttribute('disabled', 'true'); }
             if (logBox) logBox.innerText = "無動作フレームの整理・前処理・SVMモデルの再学習を実行しています...";
             showToast("モデルを更新しています...");
-
             try {
                 const res = await fetch('/api/update_model', { method: 'POST' });
                 const data = await res.json();
@@ -1689,8 +2895,7 @@
                 if (logBox) logBox.innerText = "モデル更新中にエラーが発生しました";
                 showToast("モデル更新に失敗しました", true);
             } finally {
-                btn.innerText = origText;
-                btn.removeAttribute('disabled');
+                if (btn) { btn.innerText = "モデルを更新"; btn.removeAttribute('disabled'); }
             }
         }
 
@@ -1703,37 +2908,7 @@
                 logBox.innerText = data.message;
                 showToast(data.status === 'success' ? "データの整理が完了しました" : data.message, data.status !== 'success');
                 updateCounts();
-            } catch (e) {
-                logBox.innerText = "データ整理中にエラーが発生しました";
-            }
-        }
-
-        async function preprocessData() {
-            const logBox = document.getElementById('trainLogs');
-            logBox.innerText = "前処理を実行中...";
-            try {
-                const res = await fetch('/api/preprocess', { method: 'POST' });
-                const data = await res.json();
-                logBox.innerText = data.message;
-                showToast(data.status === 'success' ? "前処理が完了しました" : data.message, data.status !== 'success');
-                updateCounts();
-            } catch (e) {
-                logBox.innerText = "前処理中にエラーが発生しました";
-            }
-        }
-
-        async function trainSVM() {
-            const logBox = document.getElementById('trainLogs');
-            logBox.innerText = "SVMの学習を実行中...";
-            try {
-                const res = await fetch('/api/train', { method: 'POST' });
-                const data = await res.json();
-                logBox.innerText = data.message;
-                showToast(data.status === 'success' ? "学習が完了しました" : data.message, data.status !== 'success');
-                fetchTrainStats();
-            } catch (e) {
-                logBox.innerText = "学習中にエラーが発生しました";
-            }
+            } catch (e) { logBox.innerText = "データ整理中にエラーが発生しました"; }
         }
 
         async function fetchTrainStats() {
@@ -1753,15 +2928,12 @@
             const w = canvas.width = canvas.clientWidth * window.devicePixelRatio;
             const h = canvas.height = canvas.clientHeight * window.devicePixelRatio;
             ctx.clearRect(0, 0, w, h);
-
             const xs = points.map(p => p.x), ys = points.map(p => p.y);
             const minX = Math.min(...xs), maxX = Math.max(...xs);
             const minY = Math.min(...ys), maxY = Math.max(...ys);
             const pad = 24 * window.devicePixelRatio;
-
             const mapX = x => pad + ((x - minX) / (maxX - minX || 1)) * (w - pad * 2);
             const mapY = y => h - (pad + ((y - minY) / (maxY - minY || 1)) * (h - pad * 2));
-
             const labels = [...new Set(points.map(p => p.label))];
             points.forEach(p => {
                 const idx = labels.indexOf(p.label);
@@ -1779,35 +2951,27 @@
             const w = canvas.width = canvas.clientWidth * window.devicePixelRatio;
             const h = canvas.height = canvas.clientHeight * window.devicePixelRatio;
             ctx.clearRect(0, 0, w, h);
-
             const keys = Object.keys(accs);
             if (!keys.length) return;
             const rowH = h / keys.length;
-
             keys.forEach((k, i) => {
                 const val = accs[k];
                 const y = i * rowH;
                 const barW = (w - 80 * window.devicePixelRatio) * val;
-
                 ctx.fillStyle = "rgba(255,255,255,0.08)";
                 ctx.fillRect(50 * window.devicePixelRatio, y + 2, w - 80 * window.devicePixelRatio, rowH - 4);
-
                 ctx.fillStyle = val >= 0.9 ? "#10b981" : (val >= 0.7 ? "#3b82f6" : "#f59e0b");
                 ctx.fillRect(50 * window.devicePixelRatio, y + 2, barW, rowH - 4);
-
                 ctx.fillStyle = "#94a3b8";
                 ctx.font = `${10 * window.devicePixelRatio}px sans-serif`;
                 ctx.textAlign = "right";
                 ctx.fillText(ROMAJI_TO_KANA[k] || k, 45 * window.devicePixelRatio, y + rowH * 0.7);
-
                 ctx.textAlign = "left";
                 ctx.fillText(`${(val * 100).toFixed(0)}%`, w - 28 * window.devicePixelRatio, y + rowH * 0.7);
             });
         }
 
-        function updateK(val) {
-            document.getElementById('valK').innerText = val;
-        }
+        function updateK(val) { document.getElementById('valK').innerText = val; }
 
         async function runQuantize() {
             const k = document.getElementById('sliderK').value;
@@ -1818,9 +2982,7 @@
                 const data = await res.json();
                 logBox.innerText = data.message;
                 showToast(data.status === 'success' ? "ポーズ番号化が完了しました" : data.message, data.status !== 'success');
-            } catch (e) {
-                logBox.innerText = "エラーが発生しました";
-            }
+            } catch (e) { logBox.innerText = "エラーが発生しました"; }
         }
 
         async function runExportVLA() {
@@ -1832,9 +2994,7 @@
                 const data = await res.json();
                 logBox.innerText = `出力完了:\n・連続座標: ${data.continuous_file}\n・ポーズ番号: ${data.discrete_file}\n\n${data.preview_discrete}`;
                 showToast("JSONLファイルを出力しました");
-            } catch (e) {
-                logBox.innerText = "出力中にエラーが発生しました";
-            }
+            } catch (e) { logBox.innerText = "出力中にエラーが発生しました"; }
         }
 
         async function runTrainVLA() {
@@ -1846,9 +3006,7 @@
                 const data = await res.json();
                 logBox.innerText = data.message;
                 showToast(data.status === 'success' ? "VLAモデルの学習が完了しました" : data.message, data.status !== 'success');
-            } catch (e) {
-                logBox.innerText = "VLA学習中にエラーが発生しました";
-            }
+            } catch (e) { logBox.innerText = "VLA学習中にエラーが発生しました"; }
         }
 
         async function runGenerateVLA(sendToUHand = false) {
@@ -1866,11 +3024,74 @@
                 const data = await res.json();
                 logBox.innerText = data.message;
                 showToast(data.status === 'success' ? "手話モーションを生成しました" : data.message, data.status !== 'success');
-            } catch (e) {
-                logBox.innerText = "VLA生成中にエラーが発生しました";
-            }
+            } catch (e) { logBox.innerText = "VLA生成中にエラーが発生しました"; }
         }
 
+        async function refreshVLALoraStatus() {
+            const statusEl = document.getElementById('vlaLoraStatusText');
+            const ramBadge = document.getElementById('vlaLoraRamBadge');
+            if (!statusEl) return;
+            try {
+                const res = await fetch('/api/vla/lora/status');
+                const data = await res.json();
+                const ds = data.dataset_summary;
+                const dsText = ds
+                    ? `データセット準備済（${ds.num_classes}文字 / 学習${ds.train_all}件 / 1・3・5-shot / テスト${ds.test}件）`
+                    : `データセット未生成（「データセット生成」を押してください）`;
+                const adText = (data.adapters && data.adapters.length > 0)
+                    ? `学習済みLoRA: ${data.adapters.join(', ')}`
+                    : `学習済みLoRA: なし（Macローカル or Colab Pro の vla/vla-scripts/finetune.py で学習後に vla/weights/ へ配置）`;
+                const depText = data.deps_ok
+                    ? `推論ライブラリ: 導入済`
+                    : `ローカル推論ライブラリ未導入（${(data.missing_deps || []).join(', ')}）`;
+                statusEl.innerHTML = `${escapeHtml(dsText)}<br>${escapeHtml(adText)}<br><span style="color:var(--text-muted);">${escapeHtml(depText)}</span>`;
+                if (ramBadge) {
+                    ramBadge.innerText = data.loaded_in_ram ? 'RAM読込中（解放可能）' : 'RAM未読込（省メモリ待機中）';
+                    ramBadge.className = data.loaded_in_ram ? 'badge badge-motion' : 'badge badge-static';
+                }
+            } catch (e) {}
+        }
+
+        async function prepareVLALoraDataset() {
+            const logBox = document.getElementById('vlaLoraLogs');
+            logBox.innerText = '1,150件の手話CSVから OpenVLA 互換データセット（骨格画像 + JSONL + dataset_statistics.json）を生成中...';
+            try {
+                const res = await fetch('/api/vla/lora/prepare_dataset', { method: 'POST' });
+                const data = await res.json();
+                logBox.innerText = data.message;
+                showToast(data.message, data.status !== 'success');
+                refreshVLALoraStatus();
+            } catch (e) { logBox.innerText = 'データセット生成中にエラーが発生しました'; }
+        }
+
+        async function runVLALoraPredict() {
+            const logBox = document.getElementById('vlaLoraLogs');
+            logBox.innerText = 'Ollamaのメモリを解放し、OpenVLA互換モデルで推論しています...';
+            try {
+                const res = await fetch('/api/vla/lora/predict', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({})
+                });
+                const data = await res.json();
+                logBox.innerText = data.message;
+                showToast(data.message, data.status !== 'success');
+                refreshVLALoraStatus();
+            } catch (e) { logBox.innerText = 'VLA推論中にエラーが発生しました'; }
+        }
+
+        async function unloadVLALora() {
+            const logBox = document.getElementById('vlaLoraLogs');
+            try {
+                const res = await fetch('/api/vla/lora/unload', { method: 'POST' });
+                const data = await res.json();
+                logBox.innerText = data.message;
+                showToast(data.message);
+                refreshVLALoraStatus();
+            } catch (e) { logBox.innerText = 'アンロードに失敗しました'; }
+        }
+
+        /* ========== 認識感度設定 ========== */
         async function updateThreshold(val) {
             document.getElementById('valThreshold').innerText = val;
             await fetch(`/api/settings/velocity?threshold=${val}`, { method: 'POST' });
@@ -1880,11 +3101,9 @@
             const frames = parseInt(document.getElementById('sliderFrames').value);
             const conf = parseFloat(document.getElementById('sliderConf').value);
             const cd = parseFloat(document.getElementById('sliderCooldown').value);
-
             document.getElementById('valFrames').innerText = frames;
             document.getElementById('valConf').innerText = `${Math.round(conf * 100)}%`;
             document.getElementById('valCooldown').innerText = `${cd.toFixed(2)}s`;
-
             await fetch('/api/settings/inference', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
@@ -1896,192 +3115,23 @@
             });
         }
 
-        async function applyVideoSource() {
-            const path = document.getElementById('videoSourcePath').value.trim();
-            if (!path) return;
-            await switchCameraSource(path);
-        }
-
-        async function switchCameraSource(src) {
-            const res = await fetch('/api/settings/video_source', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ path: String(src) })
-            });
-            const data = await res.json();
-            document.getElementById('videoSourcePath').value = String(src);
-            showToast(data.message, data.status !== 'success');
-            if (data.camera_active) {
-                cameraRunning = true;
-                const feed = document.getElementById('cameraFeed');
-                feed.classList.remove('stopped');
-                feed.src = `/video_feed?t=${Date.now()}`;
-                document.getElementById('btnToggleCam').innerText = "カメラ停止";
-            }
-        }
-
-        async function resetToWebcam() {
-            await switchCameraSource("0");
-        }
-
-        let ollamaAutoReply = false;
-
-        async function updateReplyMode() {
-            const replyMode = document.getElementById('replyModeSelect').value;
-            await fetch('/api/ollama/config', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ model: 'qwen2.5:14b', reply_mode: replyMode, auto_reply: ollamaAutoReply })
-            });
-            showToast(replyMode === 'ollama' ? "返答モード: Ollama (qwen2.5:14b) に切り替えました" : "返答モード: パターン返答 (即答) に切り替えました");
-        }
-
-        async function toggleOllamaAutoReply() {
-            ollamaAutoReply = !ollamaAutoReply;
-            const replyMode = document.getElementById('replyModeSelect').value;
-            await fetch('/api/ollama/config', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ model: 'qwen2.5:14b', reply_mode: replyMode, auto_reply: ollamaAutoReply })
-            });
-            const btn = document.getElementById('btnOllamaAuto');
-            btn.innerText = ollamaAutoReply ? "自動返答: ON" : "自動返答: OFF";
-            btn.className = ollamaAutoReply ? "btn btn-sm btn-success" : "btn btn-sm";
-            showToast(ollamaAutoReply ? "自動返答を ON にしました（手話のあと手を下ろすと自動で返答します）" : "自動返答を OFF にしました");
-        }
-
-        async function autoConnectUHand(silent = false) {
-            try {
-                if (!silent) showToast("uHand カメラ (192.168.5.1) と USB ポートを自動検索しています...");
-                const res = await fetch('/api/uhand/autoconnect', { method: 'POST' });
-                const data = await res.json();
-                if (data.uhand_ip) {
-                    const ipEl = document.getElementById('uhandIp');
-                    if (ipEl) ipEl.value = data.uhand_ip;
-                }
-                if (data.camera_active) {
-                    cameraRunning = true;
-                    const feed = document.getElementById('cameraFeed');
-                    feed.classList.remove('stopped');
-                    feed.src = `/video_feed?t=${Date.now()}`;
-                    document.getElementById('btnToggleCam').innerText = "カメラ停止";
-                }
-                if (!silent) {
-                    showToast(data.message, data.status === 'error');
-                }
-            } catch (e) {
-                if (!silent) showToast("自動接続エラー", true);
-            }
-        }
-
-        async function runLLMFingerControl(presetInstruction = "") {
-            const manualEl = document.getElementById('manualDialogueInput');
-            const replyEl = document.getElementById('ollamaReplyText');
-            const instruction = presetInstruction || (manualEl ? manualEl.value.trim() : "") || "ピースサインをして";
-            replyEl.innerHTML = `<strong style="color:var(--primary);">Ollama LLM が「${instruction}」の5本指の角度を計算して uHand を動かしています (LED:青)...</strong>`;
-            try {
-                const res = await fetch('/api/ollama/finger_control', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ instruction })
-                });
-                const data = await res.json();
-                if (data.status === 'success' && data.result) {
-                    const r = data.result;
-                    replyEl.innerHTML =
-                        `指示: <strong>「${r.instruction}」</strong> ➔ LLM指制御: <strong style="color:var(--success);">${r.description}</strong> ` +
-                        `<span style="font-family:var(--font-mono); color:var(--primary);">[親,人,中,薬,小,手首: ${r.csv_commands.join(' ➔ ')}]</span>`;
-                    showToast(`LLM指制御: ${r.description}`);
-                } else {
-                    replyEl.innerText = data.message || "エラーが発生しました";
-                }
-            } catch (e) {
-                replyEl.innerText = "LLM指制御エラーが発生しました";
-            }
-        }
-
-        async function runOllamaDialogue(overrideText = "") {
-            const btn = document.getElementById('btnOllamaReply');
-            const replyEl = document.getElementById('ollamaReplyText');
-            const replyMode = document.getElementById('replyModeSelect').value;
-            const manualEl = document.getElementById('manualDialogueInput');
-            const inputText = overrideText || (manualEl ? manualEl.value.trim() : "");
-            btn.setAttribute('disabled', 'true');
-            replyEl.innerHTML = `<strong style="color:var(--primary);">返答を生成して uHand へ手話を送信中 (LED:青)...</strong>`;
-            try {
-                const res = await fetch('/api/ollama/dialogue', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ text: inputText, reply_mode: replyMode, clear_buffer: false })
-                });
-                const data = await res.json();
-                if (data.status === 'success' && data.dialogue) {
-                    const d = data.dialogue;
-                    if (manualEl && !overrideText) manualEl.value = "";
-                    replyEl.innerHTML =
-                        `相手の手話: <strong>「${d.understood}」</strong> <span style="color:var(--text-muted);">(${d.input_raw})</span> ➔ ` +
-                        `返答: <strong style="color:var(--success);">「${d.reply_jp}」</strong> ` +
-                        `<span style="font-family:var(--font-mono); color:var(--primary);">[uHand手話: ${d.reply_hiragana} (${d.uhand_command})]</span>`;
-                    showToast(`返答「${d.reply_jp}」を uHand (${d.uhand_command}) へ送信しました！`);
-                } else {
-                    replyEl.innerText = data.message || "手話を入力してから実行してください";
-                    showToast(data.message || "エラー", true);
-                }
-            } catch (e) {
-                replyEl.innerText = "通信エラーが発生しました";
-                showToast("通信エラー", true);
-            } finally {
-                btn.removeAttribute('disabled');
-            }
-        }
-
-        let uhandEnabled = false;
-
-        async function toggleUHandSync() {
-            uhandEnabled = !uhandEnabled;
-            await saveUHandConfig();
-            const btn = document.getElementById('btnToggleUHand');
-            btn.innerText = uhandEnabled ? "uHand 連動: ON" : "uHand 連動: OFF";
-            btn.className = uhandEnabled ? "btn btn-success" : "btn btn-primary";
-            showToast(uhandEnabled ? "uHand Wi-Fi 連動を ON にしました" : "uHand Wi-Fi 連動を OFF にしました");
-        }
-
-        async function saveUHandConfig() {
-            const ip = document.getElementById('uhandIp').value.trim() || "192.168.4.1";
-            const port = parseInt(document.getElementById('uhandPort').value) || 8888;
-            const mode = document.getElementById('uhandMode').value;
-            await fetch('/api/uhand/config', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ enabled: uhandEnabled, ip, port, mode })
-            });
-        }
-
-        async function sendUHandCmd(cmd) {
-            await saveUHandConfig();
-            const res = await fetch('/api/uhand/send', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ command: cmd })
-            });
-            const data = await res.json();
-            showToast(data.message, data.status !== 'success');
-        }
-
+        /* ========== キーボードショートカット ========== */
         function setupShortcuts() {
             document.addEventListener('keydown', e => {
-                if (document.activeElement.tagName === "INPUT") return;
-                if (e.code === 'Space') {
+                const tag = document.activeElement ? document.activeElement.tagName : "";
+                if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+                if (e.code === 'Space' && currentTab === 'collect' && activeLabel) {
                     e.preventDefault();
                     toggleRecording();
-                } else if (e.code === 'KeyD') {
+                } else if (e.code === 'KeyD' && currentTab === 'collect') {
                     deleteLastRecord();
                 } else if (e.code === 'Backspace') {
                     e.preventDefault();
                     backspaceText();
                 } else if (e.code === 'Enter') {
                     e.preventDefault();
-                    runOllamaDialogue();
+                    runOllamaDialogue('', true);
                 } else if (e.code === 'Escape') {
                     clearText();
                 }
