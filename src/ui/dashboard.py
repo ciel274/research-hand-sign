@@ -1753,6 +1753,22 @@ def get_vla_stats(n_clusters: int = 64):
                 })
         except Exception as e:
             print(f"ステータス集計中のエラー: {e}")
+
+    model_path = os.path.join(BASE_DIR, "src", "learning", "weights", f"vla_model_discrete_{n_clusters}.pt")
+    has_model = os.path.exists(model_path)
+    return {
+        "status": "success",
+        "mode": mode,
+        "n_clusters": n_clusters,
+        "has_dataset": has_dataset,
+        "has_quantizer": has_quantizer,
+        "has_vla_continuous": has_vla_continuous,
+        "has_vla_discrete": has_vla_discrete,
+        "has_model": has_model,
+        "num_frames": num_frames,
+        "num_clusters": num_clusters,
+        "pose_distribution": pose_distribution,
+    }
             
 
 class LaunchViewerPayload(BaseModel):
@@ -1770,36 +1786,86 @@ def run_vla_train_api(n_clusters: int = 64):
     mode = state["task_mode"]
     try:
         from learning.vla_train_colab import train_vla_model
+        dataset_path = os.path.join(PROCESSED_DATA_DIR, f"dataset_{mode}.csv")
+        if not os.path.exists(dataset_path):
+            return {
+                "status": "error",
+                "message": "前処理済みデータがありません。先に「手話認識（SVM）」タブで「モデルを再学習」を実行してください。",
+            }
+
+        quantizer_path = os.path.join(BASE_DIR, "src", "learning", "weights", f"pose_quantizer_{n_clusters}.joblib")
+        if not os.path.exists(quantizer_path):
+            df = pd.read_csv(dataset_path)
+            joint_cols = [col for col in df.columns if col.startswith("R_joint_") or col.startswith("L_joint_")]
+            X = df[joint_cols].values
+            actual_clusters = min(n_clusters, len(X))
+            quantizer = PoseQuantizer(n_clusters=actual_clusters)
+            quantizer.fit(X)
+            quantizer.save(quantizer_path)
+
         export_vla_datasets(n_clusters=n_clusters, mode=mode)
         res = train_vla_model(n_clusters=n_clusters, mode=mode, epochs=25)
         return {
             "status": "success",
             "message": (
-                f"VLA生成モデルの学習が完了しました！ (K={n_clusters}, {res['num_episodes']}件)\n"
+                f"簡易モーションモデルの準備・学習が完了しました (K={n_clusters}, {res['num_episodes']}件)\n"
                 f"最終Loss: {res['final_loss']:.4f} / ポーズ一致率: {res['final_accuracy']*100:.1f}%"
             ),
             "result": res,
         }
     except Exception as e:
-        return {"status": "error", "message": f"VLA学習エラー: {e}"}
+        return {"status": "error", "message": f"簡易モデル学習エラー: {e}"}
 
 
 @app.post("/api/vla/generate")
 def run_vla_generate_api(payload: VLAGeneratePayload):
     try:
+        model_path = os.path.join(BASE_DIR, "src", "learning", "weights", f"vla_model_discrete_{payload.n_clusters}.pt")
+        if not os.path.exists(model_path):
+            return {
+                "status": "error",
+                "message": "簡易モデルが未学習です。先に「STEP 1: まとめて準備・学習」ボタンを押してください。",
+            }
         from learning.vla_train_colab import generate_vla_motion
+        from learning.ollama_dialogue import build_sign_steps_from_hiragana
+
         gen = generate_vla_motion(payload.prompt, n_clusters=payload.n_clusters)
         state["last_recorded_file"] = gen["generated_csv"]
-        sent = False
-        if payload.send_to_uhand or state.get("uhand_enabled"):
-            sent = send_uhand_udp(gen["uhand_command"])
+
+        # 生成された手話シーケンスを右側の仮想ハンド＆uHand実機でも再生する
+        steps, sign_chars = build_sign_steps_from_hiragana(gen["kana_sequence"])
+        if not steps:
+            b = gen["bends_percent"]
+            steps = [{
+                "label": gen["kana_sequence"] or payload.prompt,
+                "thumb": int(b[0]),
+                "index": int(b[1]),
+                "middle": int(b[2]),
+                "ring": int(b[3]),
+                "pinky": int(b[4]),
+                "wrist": 90,
+                "duration_ms": 800,
+            }]
+        play_hand_steps_async(
+            steps,
+            return_to_open=True,
+            subtitle_info={
+                "dialogue_id": None,
+                "user_text": payload.prompt,
+                "reply_jp": f"簡易生成: 「{gen['kana_sequence']}」",
+                "reply_hiragana": gen["kana_sequence"],
+                "sign_chars": sign_chars,
+                "model": f"簡易K-Means (K={payload.n_clusters})",
+            },
+        )
+        sent = bool(payload.send_to_uhand or state.get("uhand_enabled"))
         return {
             "status": "success",
             "message": (
-                f"『{gen['kana_sequence']}』の手話モーションを生成しました ({gen['num_frames']} フレーム)\n"
+                f"『{gen['kana_sequence']}』のモーションを生成しました ({gen['num_frames']}フレーム)\n"
                 f"生成トークン: {gen['token_preview']}\n"
-                f"uHand 指曲げ率(%): 親{gen['bends_percent'][0]} / 人{gen['bends_percent'][1]} / 中{gen['bends_percent'][2]} / 薬{gen['bends_percent'][3]} / 小{gen['bends_percent'][4]}"
-                + (f"\n➔ uHand へ '{gen['uhand_command']}' を送信しました" if sent else "")
+                f"代表フレーム曲げ率(%): 親{gen['bends_percent'][0]} / 人{gen['bends_percent'][1]} / 中{gen['bends_percent'][2]} / 薬{gen['bends_percent'][3]} / 小{gen['bends_percent'][4]}\n"
+                + ("➔ 仮想ハンドおよび uHand 実機で再生を開始しました" if sent else "➔ 仮想ハンドで再生を開始しました")
             ),
             "generated_csv": gen["generated_csv"],
             "uhand_command": gen["uhand_command"],
@@ -1807,32 +1873,188 @@ def run_vla_generate_api(payload: VLAGeneratePayload):
             "bends_percent": gen["bends_percent"],
         }
     except Exception as e:
-        return {"status": "error", "message": f"VLA生成エラー: {e}"}
+        return {"status": "error", "message": f"モーション生成エラー: {e}"}
 
 
-# --- OpenVLA 互換 LoRA VLA (オンデマンド読込・省メモリ解放対応) ---
+# --- OpenVLA 互換 LoRA VLA (オンデマンド読込・省メモリ解放・学習ランナー対応) ---
 _uhand_vla_instance: Any = None
 VLA_DIR = os.path.join(BASE_DIR, "vla")
 VLA_DATASET_DIR = os.path.join(BASE_DIR, "data", "vla_uhand_jsl")
 VLA_WEIGHTS_DIR = os.path.join(VLA_DIR, "weights")
 
+_vla_train_job: dict[str, Any] = {
+    "proc": None,
+    "running": False,
+    "returncode": None,
+    "logs": [],
+    "shots_per_class": 1,
+    "max_steps": 15,
+    "started_at": 0.0,
+}
+_vla_train_lock = threading.Lock()
+
 
 def _unload_ollama_from_ram() -> None:
-    """VLA モデル読み込み前に Ollama のメモリ駐留を解放して RAM 圧迫を防ぐ。"""
+    """VLA モデル読み込み・学習前に Ollama のメモリ駐留を解放して RAM 圧迫を防ぐ。"""
     try:
-        from learning.ollama_dialogue import OLLAMA_BASE_URL, _NO_PROXY_OPENER
-        import urllib.request
-        model_name = str(state.get("ollama_model") or "qwen2.5:14b")
-        req = urllib.request.Request(
-            f"{OLLAMA_BASE_URL}/api/chat",
-            data=json.dumps({"model": model_name, "messages": [], "keep_alive": 0}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
+        from learning.ollama_dialogue import (
+            FAST_OLLAMA_MODEL,
+            HEAVY_OLLAMA_MODEL,
+            OLLAMA_BASE_URL,
+            _NO_PROXY_OPENER,
         )
-        with _NO_PROXY_OPENER.open(req, timeout=2.0):
-            pass
+        import urllib.request
+
+        targets = {FAST_OLLAMA_MODEL, HEAVY_OLLAMA_MODEL}
+        selected = str(state.get("ollama_model") or "")
+        if selected and selected != "auto":
+            targets.add(selected)
+
+        for model_name in targets:
+            try:
+                req = urllib.request.Request(
+                    f"{OLLAMA_BASE_URL}/api/chat",
+                    data=json.dumps({"model": model_name, "messages": [], "keep_alive": 0}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with _NO_PROXY_OPENER.open(req, timeout=1.5):
+                    pass
+            except Exception:
+                pass
     except Exception:
         pass
+
+
+class VLALoraTrainPayload(BaseModel):
+    shots_per_class: int = 1
+    max_steps: int = 15
+
+
+def _watch_vla_train_proc(proc: Any) -> None:
+    try:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            text = line.rstrip()
+            if not text:
+                continue
+            with _vla_train_lock:
+                _vla_train_job["logs"].append(text)
+                if len(_vla_train_job["logs"]) > 40:
+                    _vla_train_job["logs"] = _vla_train_job["logs"][-40:]
+        rc = proc.wait()
+        with _vla_train_lock:
+            _vla_train_job["running"] = False
+            _vla_train_job["returncode"] = rc
+            _vla_train_job["proc"] = None
+            if rc == 0:
+                _vla_train_job["logs"].append("完了: LoRA アダプタを vla/weights/ に保存しました。")
+            else:
+                _vla_train_job["logs"].append(f"終了コード {rc} で停止しました。")
+    except Exception as e:
+        with _vla_train_lock:
+            _vla_train_job["running"] = False
+            _vla_train_job["returncode"] = -1
+            _vla_train_job["proc"] = None
+            _vla_train_job["logs"].append(f"学習監視エラー: {e}")
+
+
+@app.post("/api/vla/lora/train_start")
+def start_vla_lora_train_api(payload: Optional[VLALoraTrainPayload] = None):
+    """OpenVLA 互換 LoRA 学習 (`vla/vla-scripts/finetune.py`) をバックグラウンドで開始する。"""
+    global _uhand_vla_instance
+    import subprocess
+
+    with _vla_train_lock:
+        if _vla_train_job["running"]:
+            return {"status": "error", "message": "すでに LoRA 学習が実行中です。"}
+
+    shots = int(payload.shots_per_class) if payload else 1
+    max_steps = max(5, min(300, int(payload.max_steps) if payload else 15))
+
+    # データセット未生成なら先に自動生成
+    if not os.path.exists(os.path.join(VLA_DATASET_DIR, "summary.json")):
+        prep = prepare_vla_lora_dataset_api()
+        if prep.get("status") != "success":
+            return prep
+
+    # メモリ競合防止: 推論中 VLA と Ollama を両方解放してから学習開始
+    if _uhand_vla_instance is not None:
+        _uhand_vla_instance.unload()
+        _uhand_vla_instance = None
+    _unload_ollama_from_ram()
+
+    finetune_script = os.path.join(VLA_DIR, "vla-scripts", "finetune.py")
+    cmd = [
+        sys.executable,
+        "-u",
+        finetune_script,
+        "--shots_per_class", str(shots),
+        "--max_steps", str(max_steps),
+        "--batch_size", "1",
+        "--grad_accumulation_steps", "2",
+    ]
+    env = os.environ.copy()
+    env["HF_HUB_DISABLE_XET"] = "1"
+    env["PYTHONUNBUFFERED"] = "1"
+
+    proc = subprocess.Popen(
+        cmd,
+        cwd=BASE_DIR,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+    with _vla_train_lock:
+        _vla_train_job["proc"] = proc
+        _vla_train_job["running"] = True
+        _vla_train_job["returncode"] = None
+        _vla_train_job["shots_per_class"] = shots
+        _vla_train_job["max_steps"] = max_steps
+        _vla_train_job["started_at"] = time.time()
+        _vla_train_job["logs"] = [
+            f"LoRA 学習を開始しました (shots_per_class={shots}, max_steps={max_steps})",
+            "ベースモデル Qwen2.5-VL-3B を読み込み中...",
+        ]
+
+    threading.Thread(target=_watch_vla_train_proc, args=(proc,), daemon=True).start()
+    return {
+        "status": "success",
+        "message": f"LoRA 学習を開始しました（{shots}-shot / {max_steps}ステップ）",
+    }
+
+
+@app.post("/api/vla/lora/train_stop")
+def stop_vla_lora_train_api():
+    with _vla_train_lock:
+        proc = _vla_train_job.get("proc")
+        if proc is not None and _vla_train_job["running"]:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+            _vla_train_job["logs"].append("ユーザー操作により学習を停止しました。")
+            return {"status": "success", "message": "LoRA 学習の停止を要求しました"}
+    return {"status": "success", "message": "実行中の学習はありません"}
+
+
+@app.get("/api/vla/lora/train_status")
+def get_vla_lora_train_status_api():
+    with _vla_train_lock:
+        running = bool(_vla_train_job["running"])
+        started = float(_vla_train_job["started_at"] or 0.0)
+        elapsed = round(time.time() - started, 1) if (running and started > 0) else 0.0
+        return {
+            "status": "success",
+            "running": running,
+            "returncode": _vla_train_job["returncode"],
+            "shots_per_class": _vla_train_job["shots_per_class"],
+            "max_steps": _vla_train_job["max_steps"],
+            "elapsed_sec": elapsed,
+            "logs": list(_vla_train_job["logs"]),
+        }
 
 
 @app.get("/api/vla/lora/status")
@@ -1908,49 +2130,89 @@ def prepare_vla_lora_dataset_api():
 
 class VLALoraPredictPayload(BaseModel):
     adapter_name: Optional[str] = None
+    source: str = "auto"  # "auto" (カメラ優先/なければテスト) | "test" (テスト画像指定)
+    test_kana: Optional[str] = None  # 例: "あ", "ち", "random"
     instruction: str = "この日本手話（指文字）を認識し、uHandで同じ指文字を再現してください。"
+
+
+def _resolve_vla_adapter(adapter_name: Optional[str] = None, use_adapter: bool = True) -> tuple[Optional[str], str]:
+    if VLA_DIR not in sys.path:
+        sys.path.insert(0, VLA_DIR)
+    from modeling_uhand_vla import DEFAULT_BASE_VLM
+
+    if not use_adapter:
+        return None, DEFAULT_BASE_VLM
+
+    adapter_dir: Optional[str] = None
+    base_model_id = DEFAULT_BASE_VLM
+    if adapter_name:
+        cand = os.path.join(VLA_WEIGHTS_DIR, adapter_name)
+        if os.path.isdir(cand) and os.path.exists(os.path.join(cand, "adapter_config.json")):
+            adapter_dir = cand
+    if adapter_dir is None:
+        latest_path = os.path.join(VLA_WEIGHTS_DIR, "latest_adapter.json")
+        if os.path.exists(latest_path):
+            with open(latest_path, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+            cand = meta.get("adapter_dir")
+            if cand and os.path.isdir(cand) and os.path.exists(os.path.join(cand, "adapter_config.json")):
+                adapter_dir = cand
+            base_model_id = str(meta.get("base_model_id") or DEFAULT_BASE_VLM)
+    if adapter_dir is None and os.path.isdir(VLA_WEIGHTS_DIR):
+        for entry in sorted(os.listdir(VLA_WEIGHTS_DIR), reverse=True):
+            cand = os.path.join(VLA_WEIGHTS_DIR, entry)
+            if os.path.isdir(cand) and os.path.exists(os.path.join(cand, "adapter_config.json")):
+                adapter_dir = cand
+                break
+    return adapter_dir, base_model_id
+
+
+def _load_vla_instance(adapter_dir: Optional[str], base_model_id: str) -> Any:
+    global _uhand_vla_instance
+    if VLA_DIR not in sys.path:
+        sys.path.insert(0, VLA_DIR)
+    from modeling_uhand_vla import UHandVLA
+
+    _unload_ollama_from_ram()
+    if _uhand_vla_instance is None or _uhand_vla_instance.adapter_dir != adapter_dir:
+        if _uhand_vla_instance is not None:
+            _uhand_vla_instance.unload()
+        _uhand_vla_instance = UHandVLA(
+            base_model_id=base_model_id,
+            adapter_dir=adapter_dir,
+            stats_path=VLA_DATASET_DIR if os.path.exists(os.path.join(VLA_DATASET_DIR, "dataset_statistics.json")) else None,
+        )
+    return _uhand_vla_instance
 
 
 @app.post("/api/vla/lora/predict")
 def predict_vla_lora_api(payload: Optional[VLALoraPredictPayload] = None):
-    """現在のカメラ手話骨格（またはテスト画像）を OpenVLA 互換 LoRA モデルで推論し uHand を動かす。"""
-    global _uhand_vla_instance
+    """現在のカメラ手話骨格（またはテスト画像）を OpenVLA 互換 LoRA モデルで推論し、正解比較＋uHand動作を行う。"""
+    with _vla_train_lock:
+        if _vla_train_job["running"]:
+            return {
+                "status": "error",
+                "message": "LoRA 学習が実行中です。メモリ競合を防ぐため、STEP 2 の学習が終わってから推論してください。",
+            }
+    with _vla_eval_lock:
+        if _vla_eval_job["running"]:
+            return {
+                "status": "error",
+                "message": "精度テストが実行中です。完了してから単発推論してください。",
+            }
     try:
-        if VLA_DIR not in sys.path:
-            sys.path.insert(0, VLA_DIR)
-        from modeling_uhand_vla import DEFAULT_BASE_VLM, UHandVLA
+        adapter_dir, base_model_id = _resolve_vla_adapter(payload.adapter_name if payload else None, use_adapter=True)
+        vla = _load_vla_instance(adapter_dir, base_model_id)
 
-        adapter_dir: Optional[str] = None
-        base_model_id = DEFAULT_BASE_VLM
-        if payload and payload.adapter_name:
-            cand = os.path.join(VLA_WEIGHTS_DIR, payload.adapter_name)
-            if os.path.isdir(cand):
-                adapter_dir = cand
-        if adapter_dir is None:
-            latest_path = os.path.join(VLA_WEIGHTS_DIR, "latest_adapter.json")
-            if os.path.exists(latest_path):
-                with open(latest_path, "r", encoding="utf-8") as f:
-                    meta = json.load(f)
-                cand = meta.get("adapter_dir")
-                if cand and os.path.isdir(cand):
-                    adapter_dir = cand
-                base_model_id = str(meta.get("base_model_id") or DEFAULT_BASE_VLM)
+        source_mode = (payload.source if payload else "auto") or "auto"
+        req_kana = (payload.test_kana if payload else None) or None
 
-        # RAM 圧迫を避けるため Ollama 側を一度解放してからロード
-        _unload_ollama_from_ram()
-
-        if _uhand_vla_instance is None or _uhand_vla_instance.adapter_dir != adapter_dir:
-            if _uhand_vla_instance is not None:
-                _uhand_vla_instance.unload()
-            _uhand_vla_instance = UHandVLA(
-                base_model_id=base_model_id,
-                adapter_dir=adapter_dir,
-                stats_path=VLA_DATASET_DIR if os.path.exists(os.path.join(VLA_DATASET_DIR, "dataset_statistics.json")) else None,
-            )
-
-        # 現在のカメラの骨格履歴があれば骨格画像を生成、なければテスト画像1枚目をフォールバック
         pil_img = None
-        if hasattr(camera, "raw_history") and camera.raw_history:
+        gt_row: Optional[dict[str, Any]] = None
+        input_source_label = "カメラ映像"
+
+        use_camera = (source_mode == "auto") and not req_kana and hasattr(camera, "raw_history") and bool(camera.raw_history)
+        if use_camera:
             scripts_dir = os.path.join(VLA_DIR, "vla-scripts")
             if scripts_dir not in sys.path:
                 sys.path.insert(0, scripts_dir)
@@ -1961,14 +2223,24 @@ def predict_vla_lora_api(payload: Optional[VLALoraPredictPayload] = None):
             test_jsonl = os.path.join(VLA_DATASET_DIR, "test.jsonl")
             if os.path.exists(test_jsonl):
                 with open(test_jsonl, "r", encoding="utf-8") as f:
-                    first = json.loads(f.readline())
-                pil_img = Image.open(os.path.join(VLA_DATASET_DIR, first["image"])).convert("RGB")
+                    rows = [json.loads(line) for line in f if line.strip()]
+                if rows:
+                    if req_kana == "random":
+                        import random
+                        gt_row = random.choice(rows)
+                    elif req_kana:
+                        matched = [r for r in rows if r.get("kana") == req_kana or r.get("romaji") == req_kana]
+                        gt_row = matched[0] if matched else rows[0]
+                    else:
+                        gt_row = rows[0]
+                    pil_img = Image.open(os.path.join(VLA_DATASET_DIR, gt_row["image"])).convert("RGB")
+                    input_source_label = f"テスト画像「{gt_row.get('kana', '?')}」({gt_row.get('id', '')})"
 
         if pil_img is None:
             return {"status": "error", "message": "入力画像がありません。カメラに手を映すか、先にデータセットを生成してください。"}
 
         inst = payload.instruction if payload else "この日本手話（指文字）を認識し、uHandで同じ指文字を再現してください。"
-        pred = _uhand_vla_instance.predict_sign_dialogue_and_action(pil_img, instruction=inst)
+        pred = vla.predict_sign_dialogue_and_action(pil_img, instruction=inst)
         act = pred["action"]
         step = {
             "label": f"VLA推論「{pred['pred_kana'] or '?'}」",
@@ -1980,25 +2252,223 @@ def predict_vla_lora_api(payload: Optional[VLALoraPredictPayload] = None):
             "wrist": int(round(act[5])),
             "duration_ms": 900,
         }
+        has_adapter = bool(adapter_dir and os.path.exists(os.path.join(adapter_dir, "adapter_config.json")))
+        adapter_label = os.path.basename(adapter_dir) if has_adapter and adapter_dir else "未学習(0-shot)"
         play_hand_steps_async(
             [step],
             return_to_open=False,
             subtitle_info={
                 "dialogue_id": None,
-                "user_text": "カメラ手話入力",
+                "user_text": input_source_label,
                 "reply_jp": f"VLA判定: 「{pred['pred_kana'] or '未判定'}」 → uHand動作出力",
                 "reply_hiragana": pred["pred_kana"],
                 "sign_chars": [],
-                "model": f"UHandVLA ({os.path.basename(adapter_dir) if adapter_dir else '0-shot'})",
+                "model": f"UHandVLA ({adapter_label})",
             },
         )
+        b = [int(round(act[i])) for i in range(5)]
+        wrist_deg = int(round(act[5]))
+
+        gt_info: Optional[dict[str, Any]] = None
+        lines = [
+            f"VLA推論完了 [{adapter_label}]  入力: {input_source_label}",
+            f"推論した手話: 「{pred['pred_kana'] or '判定不能(?)'}」",
+            f"uHand出力: 親{b[0]}% / 人{b[1]}% / 中{b[2]}% / 薬{b[3]}% / 小{b[4]}% / 手首{wrist_deg}°",
+        ]
+        if gt_row is not None:
+            exp_kana = str(gt_row.get("kana") or "")
+            exp_act = [float(x) for x in gt_row.get("action", [0] * 6)]
+            exp_b = [int(round(exp_act[i])) for i in range(5)]
+            finger_mae = float(np.mean([abs(float(act[i]) - exp_act[i]) for i in range(5)]))
+            is_correct = (pred["pred_kana"] == exp_kana)
+            gt_info = {
+                "expected_kana": exp_kana,
+                "correct": is_correct,
+                "expected_bends": exp_b,
+                "finger_mae": round(finger_mae, 1),
+            }
+            mark = "○ 正解！" if is_correct else f"× 不一致（正解は「{exp_kana}」）"
+            lines.append(f"正解比較: {mark}  |  5本指の平均誤差: {finger_mae:.1f}%")
+            lines.append(f"正解データ: 親{exp_b[0]}% / 人{exp_b[1]}% / 中{exp_b[2]}% / 薬{exp_b[3]}% / 小{exp_b[4]}%")
+
+        if not has_adapter:
+            lines.append("※ LoRA未学習(0-shot)のため精度は出ません。STEP 2 の LoRA 学習を完了すると正しく推論できます。")
         return {
             "status": "success",
-            "message": f"VLA推論完了: 手話=「{pred['pred_kana'] or '?'}」 / uHand={pred['uhand_csv']}",
+            "has_adapter": has_adapter,
+            "adapter_name": adapter_label,
+            "input_source": input_source_label,
+            "ground_truth": gt_info,
+            "message": "\n".join(lines),
             "prediction": pred,
         }
     except Exception as e:
         return {"status": "error", "message": f"VLA推論エラー: {e}"}
+
+
+_vla_eval_job: dict[str, Any] = {
+    "running": False,
+    "stop_requested": False,
+    "done": 0,
+    "total": 0,
+    "correct": 0,
+    "kana_acc_pct": 0.0,
+    "mean_finger_mae": 0.0,
+    "adapter_label": "",
+    "started_at": 0.0,
+    "elapsed_sec": 0.0,
+    "results": [],
+    "error": None,
+}
+_vla_eval_lock = threading.Lock()
+
+
+class VLALoraEvalPayload(BaseModel):
+    max_samples: int = 10  # 10 (クイック) / 46 (全46文字1枚ずつ) / 0 (全138件)
+    use_adapter: bool = True  # False にすると 0-shot ベースライン比較が可能
+
+
+def _run_vla_eval_worker(max_samples: int, use_adapter: bool) -> None:
+    try:
+        test_jsonl = os.path.join(VLA_DATASET_DIR, "test.jsonl")
+        if not os.path.exists(test_jsonl):
+            with _vla_eval_lock:
+                _vla_eval_job["error"] = "test.jsonl が見つかりません。先に STEP 1 でデータセットを生成してください。"
+                _vla_eval_job["running"] = False
+            return
+
+        with open(test_jsonl, "r", encoding="utf-8") as f:
+            all_rows = [json.loads(line) for line in f if line.strip()]
+
+        # 文字が偏らないように各文字1件ずつ優先抽出
+        if max_samples > 0 and max_samples < len(all_rows):
+            seen_kana: set[str] = set()
+            unique_rows = []
+            for r in all_rows:
+                k = str(r.get("kana") or "")
+                if k not in seen_kana:
+                    seen_kana.add(k)
+                    unique_rows.append(r)
+            if max_samples <= len(unique_rows):
+                step = max(1, len(unique_rows) // max_samples)
+                selected = unique_rows[::step][:max_samples]
+            else:
+                selected = all_rows[:max_samples]
+        else:
+            selected = all_rows
+
+        adapter_dir, base_model_id = _resolve_vla_adapter(None, use_adapter=use_adapter)
+        has_adapter = bool(adapter_dir and os.path.exists(os.path.join(adapter_dir, "adapter_config.json")))
+        adapter_label = os.path.basename(adapter_dir) if has_adapter and adapter_dir else "未学習(0-shot)"
+
+        with _vla_eval_lock:
+            _vla_eval_job["total"] = len(selected)
+            _vla_eval_job["adapter_label"] = adapter_label
+
+        vla = _load_vla_instance(adapter_dir, base_model_id)
+
+        maes: list[float] = []
+        correct_cnt = 0
+        for idx, row in enumerate(selected, start=1):
+            with _vla_eval_lock:
+                if _vla_eval_job["stop_requested"]:
+                    break
+
+            img_path = os.path.join(VLA_DATASET_DIR, row["image"])
+            pred = vla.predict_sign_dialogue_and_action(
+                img_path,
+                instruction=row.get("instruction") or "この日本手話（指文字）を認識し、uHandで同じ指文字を再現してください。",
+            )
+            act = pred["action"]
+            exp_kana = str(row.get("kana") or "")
+            exp_act = [float(x) for x in row.get("action", [0] * 6)]
+            finger_mae = float(np.mean([abs(float(act[i]) - exp_act[i]) for i in range(5)]))
+            is_ok = (pred["pred_kana"] == exp_kana)
+            if is_ok:
+                correct_cnt += 1
+            maes.append(finger_mae)
+
+            item = {
+                "kana": exp_kana,
+                "pred_kana": pred["pred_kana"] or "?",
+                "correct": is_ok,
+                "finger_mae": round(finger_mae, 1),
+                "pred_bends": [int(round(act[i])) for i in range(5)],
+                "true_bends": [int(round(exp_act[i])) for i in range(5)],
+            }
+            with _vla_eval_lock:
+                _vla_eval_job["done"] = idx
+                _vla_eval_job["correct"] = correct_cnt
+                _vla_eval_job["kana_acc_pct"] = round(correct_cnt / idx * 100.0, 1)
+                _vla_eval_job["mean_finger_mae"] = round(float(np.mean(maes)), 1)
+                _vla_eval_job["elapsed_sec"] = round(time.time() - float(_vla_eval_job["started_at"]), 1)
+                _vla_eval_job["results"].append(item)
+
+        with _vla_eval_lock:
+            _vla_eval_job["running"] = False
+            _vla_eval_job["elapsed_sec"] = round(time.time() - float(_vla_eval_job["started_at"]), 1)
+    except Exception as e:
+        with _vla_eval_lock:
+            _vla_eval_job["error"] = f"精度評価エラー: {e}"
+            _vla_eval_job["running"] = False
+
+
+@app.post("/api/vla/lora/eval_start")
+def start_vla_lora_eval_api(payload: Optional[VLALoraEvalPayload] = None):
+    with _vla_train_lock:
+        if _vla_train_job["running"]:
+            return {"status": "error", "message": "LoRA 学習が実行中です。完了してから精度テストを実行してください。"}
+    with _vla_eval_lock:
+        if _vla_eval_job["running"]:
+            return {"status": "error", "message": "すでに精度テストを実行中です。"}
+        max_samples = int(payload.max_samples) if payload else 10
+        use_adapter = bool(payload.use_adapter) if payload else True
+        _vla_eval_job.update({
+            "running": True,
+            "stop_requested": False,
+            "done": 0,
+            "total": max_samples if max_samples > 0 else 138,
+            "correct": 0,
+            "kana_acc_pct": 0.0,
+            "mean_finger_mae": 0.0,
+            "adapter_label": "読込中...",
+            "started_at": time.time(),
+            "elapsed_sec": 0.0,
+            "results": [],
+            "error": None,
+        })
+    threading.Thread(target=_run_vla_eval_worker, args=(max_samples, use_adapter), daemon=True).start()
+    return {"status": "success", "message": f"テストデータで精度評価を開始しました（{max_samples if max_samples > 0 else '全'}件）"}
+
+
+@app.post("/api/vla/lora/eval_stop")
+def stop_vla_lora_eval_api():
+    with _vla_eval_lock:
+        if _vla_eval_job["running"]:
+            _vla_eval_job["stop_requested"] = True
+            return {"status": "success", "message": "精度評価の停止を要求しました（現在の1件終了後に止まります）"}
+    return {"status": "success", "message": "実行中の精度評価はありません"}
+
+
+@app.get("/api/vla/lora/eval_status")
+def get_vla_lora_eval_status_api():
+    with _vla_eval_lock:
+        running = bool(_vla_eval_job["running"])
+        started = float(_vla_eval_job["started_at"] or 0.0)
+        elapsed = round(time.time() - started, 1) if (running and started > 0) else float(_vla_eval_job["elapsed_sec"] or 0.0)
+        return {
+            "status": "success",
+            "running": running,
+            "done": _vla_eval_job["done"],
+            "total": _vla_eval_job["total"],
+            "correct": _vla_eval_job["correct"],
+            "kana_acc_pct": _vla_eval_job["kana_acc_pct"],
+            "mean_finger_mae": _vla_eval_job["mean_finger_mae"],
+            "adapter_label": _vla_eval_job["adapter_label"],
+            "elapsed_sec": elapsed,
+            "results": list(_vla_eval_job["results"]),
+            "error": _vla_eval_job["error"],
+        }
 
 
 @app.post("/api/vla/lora/unload")

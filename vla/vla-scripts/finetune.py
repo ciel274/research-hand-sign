@@ -133,18 +133,21 @@ def finetune(cfg: FinetuneConfig) -> Dict[str, Any]:
     print(f"  Output Dir : {run_dir}")
 
     # 1. ベース VLM とプロセッサ読み込み
+    use_bf16 = (device == "mps") or (device == "cuda" and torch.cuda.is_bf16_supported())
+    compute_dtype = torch.bfloat16 if use_bf16 else torch.float16
+
     load_kwargs: Dict[str, Any] = {}
     if use_4bit:
         from transformers import BitsAndBytesConfig
         load_kwargs["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype=torch.bfloat16,
+            bnb_4bit_compute_dtype=compute_dtype,
             bnb_4bit_use_double_quant=True,
         )
         load_kwargs["device_map"] = "auto"
     else:
-        load_kwargs["torch_dtype"] = torch.bfloat16 if device in ("cuda", "mps") else torch.float32
+        load_kwargs["torch_dtype"] = compute_dtype if device in ("cuda", "mps") else torch.float32
 
     processor = AutoProcessor.from_pretrained(cfg.vla_path)
     vla = Qwen2_5_VLForConditionalGeneration.from_pretrained(cfg.vla_path, **load_kwargs)

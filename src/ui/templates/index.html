@@ -925,6 +925,107 @@
         th, td { padding: 7px 8px; border-bottom: 1px solid var(--md-sys-color-surface-container-high); text-align: left; }
         th { background-color: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface-variant); font-weight: 500; }
 
+        /* ========== 学習タブ（M3 ステップ・KPI・折りたたみ） ========== */
+        .train-subtabs {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .train-desc {
+            font-size: 12.5px;
+            color: var(--md-sys-color-on-surface-variant);
+            margin-bottom: 12px;
+        }
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 12px 0;
+        }
+        .kpi-card {
+            background-color: var(--md-sys-color-surface-container);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+        .kpi-card.highlight {
+            background-color: var(--md-sys-color-primary-container);
+            color: var(--md-sys-color-on-primary-container);
+        }
+        .kpi-label { font-size: 11px; color: var(--md-sys-color-on-surface-variant); }
+        .kpi-card.highlight .kpi-label { color: var(--md-sys-color-on-primary-container); opacity: 0.85; }
+        .kpi-val {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: var(--md-sys-typescale-mono);
+            line-height: 1.3;
+            margin-top: 2px;
+        }
+        .step-box {
+            background-color: var(--md-sys-color-surface-container);
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+        .step-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .step-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .step-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background-color: var(--md-sys-color-primary);
+            color: var(--md-sys-color-on-primary);
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .step-title { font-size: 13.5px; font-weight: 700; }
+        .step-hint { font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin-bottom: 8px; }
+        .m3-details {
+            border: 1px solid var(--md-sys-color-surface-container-high);
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-top: 10px;
+            background-color: var(--md-sys-color-surface);
+        }
+        .m3-details > summary {
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--md-sys-color-on-surface);
+            user-select: none;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .m3-details > summary::-webkit-details-marker { display: none; }
+        .m3-details > summary::after {
+            content: "expand_more";
+            font-family: "Material Symbols Outlined";
+            font-size: 20px;
+            color: var(--md-sys-color-on-surface-variant);
+            transition: transform 0.16s ease;
+        }
+        .m3-details[open] > summary::after { transform: rotate(180deg); }
+        .m3-details-body { margin-top: 10px; }
+
         /* M3 Snackbar */
         .m3-snackbar {
             position: fixed;
@@ -1155,103 +1256,283 @@
 
                 <!-- 3. 学習・評価 -->
                 <div id="panelTrain" class="tab-content" style="display:none;">
-                    <div class="m3-card">
+                    <!-- サブタブ切替 (M3 Segmented Button) -->
+                    <div class="train-subtabs">
+                        <div class="m3-segmented">
+                            <button class="m3-seg-btn active" id="trainSubSvm" onclick="switchTrainSubTab('svm')">1. 手話認識（SVM）</button>
+                            <button class="m3-seg-btn" id="trainSubOpenVla" onclick="switchTrainSubTab('openvla')">2. OpenVLA（LoRA）</button>
+                            <button class="m3-seg-btn" id="trainSubSimpleVla" onclick="switchTrainSubTab('simple')">3. モーション生成（簡易）</button>
+                        </div>
+                    </div>
+
+                    <!-- 3-1. 手話認識モデル（SVM） -->
+                    <div id="trainPaneSvm" class="m3-card">
                         <div class="m3-card-head">
                             <span class="m3-card-title">手話認識モデル（SVM）</span>
-                            <div style="display:flex; align-items:center; gap:6px;">
-                                <span class="muted">対象: <strong class="mode-label">五十音</strong></span>
-                                <button class="m3-btn m3-btn-sm" onclick="setDataMode('hiragana')">五十音</button>
-                                <button class="m3-btn m3-btn-sm" onclick="setDataMode('words')">単語</button>
+                            <div class="m3-segmented">
+                                <button class="m3-seg-btn active" id="trainModeHiragana" onclick="setDataMode('hiragana')">五十音</button>
+                                <button class="m3-seg-btn" id="trainModeWords" onclick="setDataMode('words')">単語</button>
                             </div>
                         </div>
+                        <p class="train-desc">録画した手話データから、カメラ認識用のモデルを更新します。新しく録画したら「モデルを再学習」を押してください。</p>
+
                         <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-                            <button class="m3-btn m3-btn-filled" onclick="updateModelOneClick()">整理・前処理・再学習</button>
-                            <button class="m3-btn m3-btn-tonal" onclick="loadFewShotEval(true)">1・2・3回 精度を再計算</button>
-                            <button class="m3-btn" onclick="cleanRawData()">無動作フレーム削除</button>
+                            <button class="m3-btn m3-btn-filled" id="btnTrainSvm" onclick="updateModelOneClick()">
+                                <span class="material-symbols-outlined">model_training</span>
+                                モデルを再学習
+                            </button>
+                            <button class="m3-btn m3-btn-tonal" id="btnRecalcAcc" onclick="loadFewShotEval(true)">精度を再計算</button>
+                            <button class="m3-btn" id="btnCleanRaw" onclick="cleanRawData()">無動作フレーム削除</button>
                         </div>
                         <div class="console-box" id="trainLogs">待機中</div>
 
-                        <div style="margin-top:14px;">
-                            <div class="form-label" style="margin-bottom:6px;">収録回数別の認識精度</div>
-                            <table style="margin-bottom:14px;">
-                                <thead>
-                                    <tr>
-                                        <th>手法</th>
-                                        <th style="text-align:right;">1回</th>
-                                        <th style="text-align:right;">2回</th>
-                                        <th style="text-align:right;">3回</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="fewShotOverallBody">
-                                    <tr><td colspan="4" class="muted">読み込み中...</td></tr>
-                                </tbody>
-                            </table>
-
-                            <div class="form-label" style="margin-bottom:6px;">文字別の精度（46文字）</div>
-                            <div style="max-height:155px; overflow-y:auto; border-radius:10px; border:1px solid var(--md-sys-color-surface-container-high);">
-                                <table>
-                                    <thead style="position:sticky; top:0;">
-                                        <tr>
-                                            <th>文字</th>
-                                            <th style="text-align:right;">生(1回)</th>
-                                            <th style="text-align:right;">1回</th>
-                                            <th style="text-align:right;">2回</th>
-                                            <th style="text-align:right;">3回</th>
-                                            <th style="text-align:right;">uHand</th>
-                                            <th>混同</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="perCharTableBody"></tbody>
-                                </table>
+                        <!-- シンプルな認識率サマリー（1回 / 2回 / 3回録画） -->
+                        <div class="kpi-row">
+                            <div class="kpi-card">
+                                <div class="kpi-label">1回録画の認識率</div>
+                                <div class="kpi-val" id="kpiShot1">--%</div>
+                            </div>
+                            <div class="kpi-card">
+                                <div class="kpi-label">2回録画の認識率</div>
+                                <div class="kpi-val" id="kpiShot2">--%</div>
+                            </div>
+                            <div class="kpi-card highlight">
+                                <div class="kpi-label">3回録画の認識率</div>
+                                <div class="kpi-val" id="kpiShot3">--%</div>
                             </div>
                         </div>
 
-                        <div id="chartSection" style="margin-top:14px; display:none;">
-                            <div class="form-label" style="margin-bottom:4px;">文字別精度グラフ</div>
-                            <canvas id="accCanvas" style="width:100%; height:150px; background:var(--md-sys-color-surface-container); border-radius:10px;"></canvas>
-                            <div class="form-label" style="margin:10px 0 4px;">特徴量分布 (PCA)</div>
-                            <canvas id="pcaCanvas" style="width:100%; height:160px; background:var(--md-sys-color-surface-container); border-radius:10px;"></canvas>
-                        </div>
+                        <!-- 折りたたみ: 文字ごとの認識率 -->
+                        <details class="m3-details" id="charAccDetails">
+                            <summary>文字ごとの認識率を見る（46文字）</summary>
+                            <div class="m3-details-body">
+                                <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                                    <input type="text" class="m3-field" id="charFilterInput" placeholder="文字で絞り込み（例: あ、は）" style="max-width:220px; height:32px; font-size:12px;" oninput="filterCharTable(this.value)">
+                                    <span class="muted" id="charWeakSummary"></span>
+                                </div>
+                                <div style="max-height:240px; overflow-y:auto; border-radius:10px; border:1px solid var(--md-sys-color-surface-container-high);">
+                                    <table>
+                                        <thead style="position:sticky; top:0;">
+                                            <tr>
+                                                <th>文字</th>
+                                                <th style="text-align:right;">1回</th>
+                                                <th style="text-align:right;">2回</th>
+                                                <th style="text-align:right;">3回</th>
+                                                <th>混同しやすい文字</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="perCharTableBody">
+                                            <tr><td colspan="5" class="muted">読み込み中...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </details>
+
+                        <!-- 折りたたみ: グラフ -->
+                        <details class="m3-details" id="trainChartsDetails" ontoggle="if (this.open) redrawTrainCharts()">
+                            <summary>精度グラフ・分布図を見る</summary>
+                            <div class="m3-details-body">
+                                <div class="form-label" style="margin-bottom:4px;">文字別の認識精度</div>
+                                <canvas id="accCanvas" style="width:100%; height:190px; background:var(--md-sys-color-surface-container); border-radius:10px; display:block;"></canvas>
+                                <div class="form-label" style="margin:12px 0 4px;">特徴量分布（PCA）</div>
+                                <canvas id="pcaCanvas" style="width:100%; height:180px; background:var(--md-sys-color-surface-container); border-radius:10px; display:block;"></canvas>
+                            </div>
+                        </details>
                     </div>
 
-                    <!-- OpenVLA互換 LoRA VLA -->
-                    <div class="m3-card">
+                    <!-- 3-2. OpenVLA互換 LoRA VLA（Qwen2.5-VL） -->
+                    <div id="trainPaneOpenVla" class="m3-card" style="display:none;">
                         <div class="m3-card-head">
-                            <span class="m3-card-title">OpenVLA互換 LoRA VLA（Qwen2.5-VL）</span>
-                            <span class="m3-chip ok" id="vlaLoraRamBadge">RAM未読込</span>
+                            <span class="m3-card-title">OpenVLA 互換 LoRA（Qwen2.5-VL）</span>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span class="m3-chip ok" id="vlaLoraRamBadge">RAM未読込</span>
+                                <button class="m3-btn m3-btn-error m3-btn-sm" onclick="unloadVLALora()" title="推論後にメモリを空ける">RAM解放</button>
+                                <button class="m3-icon-btn" onclick="refreshVLALoraStatus()" title="状態更新">
+                                    <span class="material-symbols-outlined">refresh</span>
+                                </button>
+                            </div>
                         </div>
-                        <div id="vlaLoraStatusText" class="muted" style="margin-bottom:10px;">確認中...</div>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                            <button class="m3-btn" onclick="prepareVLALoraDataset()">データセット生成</button>
-                            <button class="m3-btn m3-btn-filled" onclick="runVLALoraPredict()">VLAで推論して動かす</button>
-                            <button class="m3-btn m3-btn-error" onclick="unloadVLALora()">メモリ解放</button>
-                            <button class="m3-icon-btn" onclick="refreshVLALoraStatus()" title="状態更新">
-                                <span class="material-symbols-outlined">refresh</span>
-                            </button>
+                        <p class="train-desc">手話画像から「文字の認識」と「uHand 6軸の動き」を 1 つの VLA で出力します。上から STEP 1 → 2 → 3 の順に進めてください。</p>
+
+                        <!-- STEP 1 -->
+                        <div class="step-box">
+                            <div class="step-head">
+                                <div class="step-title-wrap">
+                                    <span class="step-num">1</span>
+                                    <span class="step-title">学習データセットを作成</span>
+                                </div>
+                                <span class="m3-chip" id="vlaStep1Chip">確認中</span>
+                            </div>
+                            <div class="step-hint" id="vlaLoraDatasetText">録画データから OpenVLA 互換の骨格画像＋6軸アクションデータを作ります。</div>
+                            <button class="m3-btn m3-btn-sm" id="btnVlaPrep" onclick="prepareVLALoraDataset()">データセットを生成・更新</button>
                         </div>
-                        <div class="console-box" id="vlaLoraLogs">待機中</div>
+
+                        <!-- STEP 2 -->
+                        <div class="step-box">
+                            <div class="step-head">
+                                <div class="step-title-wrap">
+                                    <span class="step-num">2</span>
+                                    <span class="step-title">LoRA 学習（手話を覚えさせる）</span>
+                                </div>
+                                <span class="m3-chip" id="vlaStep2Chip">未学習</span>
+                            </div>
+                            <div class="step-hint">未学習のまま推論すると「手話=?」になります。この Mac でお試し学習するか、Colab Pro で本格学習します（学習中は自動で Ollama のメモリを空けます）。</div>
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <select class="m3-select-sm" id="vlaTrainPreset" style="height:34px;">
+                                    <option value="1:15">お試し（1-shot / 15step・Mac約2分）</option>
+                                    <option value="1:46">標準（1-shot / 46step・約6分）</option>
+                                    <option value="3:120">高精度（3-shot / 120step・Colab推奨）</option>
+                                </select>
+                                <button class="m3-btn m3-btn-filled m3-btn-sm" id="btnVlaTrainStart" onclick="startVLALoraTrain()">このMacでLoRA学習を開始</button>
+                                <button class="m3-btn m3-btn-error m3-btn-sm" id="btnVlaTrainStop" onclick="stopVLALoraTrain()" style="display:none;">学習を停止</button>
+                                <a class="m3-btn m3-btn-tonal m3-btn-sm" href="https://colab.research.google.com/drive/1cFU4WDsNlv8o9XzAcMGTI6ZYnP91j4WQ?authuser=1" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                                    <span class="material-symbols-outlined">open_in_new</span>
+                                    Colab で開く
+                                </a>
+                                <button class="m3-btn m3-btn-sm" onclick="copyColabCommand()">学習コマンドをコピー</button>
+                            </div>
+                        </div>
+
+                        <!-- STEP 3 -->
+                        <div class="step-box">
+                            <div class="step-head">
+                                <div class="step-title-wrap">
+                                    <span class="step-num">3</span>
+                                    <span class="step-title">VLA で推論して uHand を動かす</span>
+                                </div>
+                                <span class="m3-chip" id="vlaStep3Chip">待機</span>
+                            </div>
+                            <div class="step-hint" id="vlaStep3Hint">カメラに手を映した状態で押すと、VLA が手話を読み取って uHand の動きを出力します（テスト画像を選ぶと正解との比較も表示します）。</div>
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <select class="m3-select-sm" id="vlaPredictSource" style="height:36px;">
+                                    <option value="auto:">カメラ優先（手なし時はテスト「あ」）</option>
+                                    <option value="test:random">テスト画像（ランダム1文字＋正解比較）</option>
+                                    <option value="test:あ">テスト画像「あ」＋正解比較</option>
+                                    <option value="test:い">テスト画像「い」＋正解比較</option>
+                                    <option value="test:か">テスト画像「か」＋正解比較</option>
+                                    <option value="test:さ">テスト画像「さ」＋正解比較</option>
+                                    <option value="test:た">テスト画像「た」＋正解比較</option>
+                                    <option value="test:ち">テスト画像「ち」＋正解比較</option>
+                                    <option value="test:な">テスト画像「な」＋正解比較</option>
+                                    <option value="test:は">テスト画像「は」＋正解比較</option>
+                                    <option value="test:ま">テスト画像「ま」＋正解比較</option>
+                                    <option value="test:ら">テスト画像「ら」＋正解比較</option>
+                                </select>
+                                <button class="m3-btn m3-btn-tonal" id="btnVlaPredict" onclick="runVLALoraPredict()">
+                                    <span class="material-symbols-outlined">play_arrow</span>
+                                    VLAで推論して動かす
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- STEP 4 -->
+                        <div class="step-box">
+                            <div class="step-head">
+                                <div class="step-title-wrap">
+                                    <span class="step-num">4</span>
+                                    <span class="step-title">正解データと一致率を比較（精度テスト）</span>
+                                </div>
+                                <span class="m3-chip" id="vlaStep4Chip">未計測</span>
+                            </div>
+                            <div class="step-hint">テスト画像と正解ラベル・正解の指曲げ率をまとめて突き合わせて、今の LoRA がどれくらい当たっているか確認します。</div>
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <select class="m3-select-sm" id="vlaEvalPreset" style="height:34px;">
+                                    <option value="10:1">学習済みLoRA クイック比較（10文字・約30秒）</option>
+                                    <option value="46:1">学習済みLoRA 全46文字テスト（46件・約2分）</option>
+                                    <option value="0:1">学習済みLoRA 全件テスト（138件）</option>
+                                    <option value="10:0">比較用: 未学習 0-shot（10文字）</option>
+                                </select>
+                                <button class="m3-btn m3-btn-tonal m3-btn-sm" id="btnVlaEvalStart" onclick="startVLALoraEval()">正解データと比較する</button>
+                                <button class="m3-btn m3-btn-error m3-btn-sm" id="btnVlaEvalStop" onclick="stopVLALoraEval()" style="display:none;">テスト停止</button>
+                            </div>
+
+                            <div id="vlaEvalSummaryWrap" style="display:none; margin-top:10px;">
+                                <div class="kpi-row" style="margin:6px 0 8px;">
+                                    <div class="kpi-card highlight">
+                                        <div class="kpi-label">文字の正答率</div>
+                                        <div class="kpi-val" id="vlaEvalAcc">--%</div>
+                                    </div>
+                                    <div class="kpi-card">
+                                        <div class="kpi-label">5本指の平均誤差</div>
+                                        <div class="kpi-val" id="vlaEvalMae">--%</div>
+                                    </div>
+                                    <div class="kpi-card">
+                                        <div class="kpi-label">進捗</div>
+                                        <div class="kpi-val" id="vlaEvalProg">0/0</div>
+                                    </div>
+                                </div>
+                                <div style="max-height:190px; overflow-y:auto; border-radius:10px; border:1px solid var(--md-sys-color-outline-variant); background:var(--md-sys-color-surface);">
+                                    <table>
+                                        <thead style="position:sticky; top:0;">
+                                            <tr>
+                                                <th>正解</th>
+                                                <th>推論</th>
+                                                <th>判定</th>
+                                                <th style="text-align:right;">5指誤差</th>
+                                                <th>推論の指(%) / 正解の指(%)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="vlaEvalTableBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="console-box" id="vlaLoraLogs" style="max-height:180px;">待機中</div>
                     </div>
 
-                    <!-- 簡易ポーズ番号化 -->
-                    <div class="m3-card">
+                    <!-- 3-3. 簡易モーション生成（K-Means） -->
+                    <div id="trainPaneSimpleVla" class="m3-card" style="display:none;">
                         <div class="m3-card-head">
-                            <span class="m3-card-title">ポーズ番号化・モーション生成</span>
-                            <span class="muted">K = <span id="valK" class="mono">64</span></span>
+                            <span class="m3-card-title">モーション生成（簡易 K-Means）</span>
+                            <span class="m3-chip" id="simpleVlaStatusChip">確認中</span>
                         </div>
-                        <div class="range-wrap">
-                            <input type="range" class="range-input" id="sliderK" min="16" max="256" step="16" value="64" oninput="updateK(this.value)">
+                        <p class="train-desc">入力した言葉から手のポーズ列を生成し、右の仮想ハンド・uHand 実機・3Dビューアで再生する軽量ツールです。</p>
+
+                        <!-- STEP 1 -->
+                        <div class="step-box">
+                            <div class="step-head">
+                                <div class="step-title-wrap">
+                                    <span class="step-num">1</span>
+                                    <span class="step-title">モデルを準備・学習</span>
+                                </div>
+                                <span class="muted">K = <span id="valK" class="mono">64</span></span>
+                            </div>
+                            <div class="step-hint">最初に 1 回だけ押してください（K-Means 作成 → JSONL 出力 → モデル学習を自動でまとめて実行します）。</div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                <button class="m3-btn m3-btn-tonal" id="btnSimpleVlaTrain" onclick="runTrainVLA()">まとめて準備・学習</button>
+                            </div>
+                            <details class="m3-details" style="margin-top:10px; background:var(--md-sys-color-surface);">
+                                <summary>詳細設定（K値の変更・個別実行）</summary>
+                                <div class="m3-details-body">
+                                    <div class="range-wrap" style="margin-bottom:8px;">
+                                        <div class="range-head"><span>ポーズ種類数 (K)</span><span class="mono" id="valKDetail">64</span></div>
+                                        <input type="range" class="range-input" id="sliderK" min="16" max="256" step="16" value="64" oninput="updateK(this.value)">
+                                    </div>
+                                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                        <button class="m3-btn m3-btn-sm" onclick="runQuantize()">K-Means 作成のみ</button>
+                                        <button class="m3-btn m3-btn-sm" onclick="runExportVLA()">JSONL 出力のみ</button>
+                                    </div>
+                                </div>
+                            </details>
                         </div>
-                        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-                            <button class="m3-btn" onclick="runQuantize()">K-Means 作成</button>
-                            <button class="m3-btn" onclick="runExportVLA()">JSONL 出力</button>
-                            <button class="m3-btn m3-btn-tonal" onclick="runTrainVLA()">簡易モデル学習</button>
+
+                        <!-- STEP 2 -->
+                        <div class="step-box">
+                            <div class="step-head">
+                                <div class="step-title-wrap">
+                                    <span class="step-num">2</span>
+                                    <span class="step-title">言葉からモーションを生成して再生</span>
+                                </div>
+                            </div>
+                            <div class="form-row" style="margin-bottom:0;">
+                                <input type="text" class="m3-field" id="vlaPromptInput" value="ありがとう" placeholder="例: ありがとう、こんにちは" style="flex:1;">
+                                <button class="m3-btn m3-btn-filled" id="btnSimpleVlaGen" onclick="runGenerateVLA(true)">生成して動かす</button>
+                                <button class="m3-btn" onclick="launchViewer()">3D表示</button>
+                            </div>
                         </div>
-                        <div class="form-row" style="margin-bottom:8px;">
-                            <input type="text" class="m3-field" id="vlaPromptInput" value="ありがとう" style="flex:1;">
-                            <button class="m3-btn m3-btn-filled" onclick="runGenerateVLA(false)">生成</button>
-                            <button class="m3-btn" onclick="launchViewer()">3D</button>
-                            <button class="m3-btn m3-btn-tonal" onclick="runGenerateVLA(true)">uHand送信</button>
-                        </div>
+
                         <div class="console-box" id="vlaLogs">待機中</div>
                     </div>
                 </div>
@@ -1740,8 +2021,31 @@
                 fetchTrainStats();
                 loadFewShotEval(false);
                 refreshVLALoraStatus();
+                refreshSimpleVlaStatus();
+                pollVLALoraTrainStatus();
             } else if (tabId === 'settings') {
                 loadOllamaModels(false);
+            }
+        }
+
+        function switchTrainSubTab(sub) {
+            const panes = { svm: 'trainPaneSvm', openvla: 'trainPaneOpenVla', simple: 'trainPaneSimpleVla' };
+            const btns = { svm: 'trainSubSvm', openvla: 'trainSubOpenVla', simple: 'trainSubSimpleVla' };
+            Object.keys(panes).forEach(k => {
+                const p = document.getElementById(panes[k]);
+                const b = document.getElementById(btns[k]);
+                if (p) p.style.display = (k === sub) ? 'block' : 'none';
+                if (b) b.classList.toggle('active', k === sub);
+            });
+            if (sub === 'svm') {
+                const det = document.getElementById('trainChartsDetails');
+                if (det && det.open) redrawTrainCharts();
+            } else if (sub === 'openvla') {
+                refreshVLALoraStatus();
+                pollVLALoraTrainStatus();
+                pollVLALoraEvalStatus();
+            } else if (sub === 'simple') {
+                refreshSimpleVlaStatus();
             }
         }
 
@@ -2309,6 +2613,10 @@
         async function setDataMode(mode) {
             currentMode = mode;
             document.querySelectorAll('.mode-label').forEach(el => el.innerText = mode === 'hiragana' ? '五十音' : '単語');
+            const tmH = document.getElementById('trainModeHiragana');
+            const tmW = document.getElementById('trainModeWords');
+            if (tmH) tmH.classList.toggle('active', mode === 'hiragana');
+            if (tmW) tmW.classList.toggle('active', mode === 'words');
             try {
                 await fetch(`/api/mode/${mode}`, { method: 'POST' });
                 deselect();
@@ -2547,65 +2855,117 @@
         }
 
         /* 学習・精度・VLA */
-        async function loadFewShotEval(refresh = false) {
-            const overallBody = document.getElementById('fewShotOverallBody');
+        let cachedPerCharRows = [];
+        let cachedTrainStats = null;
+        let vlaTrainPollTimer = null;
+
+        function renderPerCharTable(filterText = '') {
             const charBody = document.getElementById('perCharTableBody');
-            if (refresh) overallBody.innerHTML = '<tr><td colspan="4" class="muted">計算中...</td></tr>';
+            if (!charBody) return;
+            const q = (filterText || '').trim().toLowerCase();
+            const rows = cachedPerCharRows.filter(c =>
+                !q || c.kana.includes(q) || (c.romaji || '').toLowerCase().includes(q)
+            );
+            if (!rows.length) {
+                charBody.innerHTML = '<tr><td colspan="5" class="muted">該当する文字がありません</td></tr>';
+                return;
+            }
+            charBody.innerHTML = rows.map(c => `
+                <tr>
+                    <td><strong>${c.kana}</strong> <span class="muted">(${c.romaji})</span></td>
+                    <td class="mono" style="text-align:right;">${c.shot1_acc}%</td>
+                    <td class="mono" style="text-align:right;">${c.shot2_acc}%</td>
+                    <td class="mono" style="text-align:right; color:${c.shot3_acc < 95 ? 'var(--md-sys-color-error)' : 'var(--md-sys-color-tertiary)'};"><strong>${c.shot3_acc}%</strong></td>
+                    <td class="muted">${c.confused_with_1shot || '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        function filterCharTable(val) {
+            renderPerCharTable(val);
+        }
+
+        async function loadFewShotEval(refresh = false) {
+            const btn = document.getElementById('btnRecalcAcc');
+            const logBox = document.getElementById('trainLogs');
+            if (refresh) {
+                if (btn) { btn.setAttribute('disabled', 'true'); btn.innerText = '計算中...'; }
+                if (logBox) logBox.innerText = '1・2・3回録画の認識率を再計算しています...';
+            }
             try {
                 const res = await fetch(`/api/eval/fewshot?refresh=${refresh}`);
                 const json = await res.json();
-                if (json.status !== 'success' || !json.data) return;
-                const ov = json.data.overall;
-                const rows = [
-                    { name: "生座標 (126次元)", d: ov.raw_126, bold: false },
-                    { name: "正規化のみ (126次元)", d: ov.norm_126, bold: false },
-                    { name: "提案手法 (238次元)", d: ov.proposed_238, bold: true },
-                    { name: "uHand 5指角度 (5次元)", d: ov.uhand_5, bold: false }
-                ];
-                overallBody.innerHTML = rows.map(r => `
-                    <tr style="${r.bold ? 'font-weight:700; color:var(--md-sys-color-primary);' : ''}">
-                        <td>${r.name}</td>
-                        <td class="mono" style="text-align:right;">${r.d['1']}%</td>
-                        <td class="mono" style="text-align:right;">${r.d['2']}%</td>
-                        <td class="mono" style="text-align:right;">${r.d['3']}%</td>
-                    </tr>
-                `).join('');
-                charBody.innerHTML = json.data.per_character.map(c => `
-                    <tr>
-                        <td><strong>${c.kana}</strong> <span class="muted">(${c.romaji})</span></td>
-                        <td class="mono" style="text-align:right;">${c.raw_1shot_acc}%</td>
-                        <td class="mono" style="text-align:right;">${c.shot1_acc}%</td>
-                        <td class="mono" style="text-align:right;">${c.shot2_acc}%</td>
-                        <td class="mono" style="text-align:right;"><strong>${c.shot3_acc}%</strong></td>
-                        <td class="mono" style="text-align:right;">${c.uhand_acc}%</td>
-                        <td class="muted">${c.confused_with_1shot}</td>
-                    </tr>
-                `).join('');
-            } catch (e) {}
+                if (json.status !== 'success' || !json.data) {
+                    if (refresh && logBox) logBox.innerText = json.message || '精度計算に失敗しました';
+                    return;
+                }
+                const prop = json.data.overall && json.data.overall.proposed_238;
+                if (prop) {
+                    const k1 = document.getElementById('kpiShot1');
+                    const k2 = document.getElementById('kpiShot2');
+                    const k3 = document.getElementById('kpiShot3');
+                    if (k1) k1.innerText = `${prop['1']}%`;
+                    if (k2) k2.innerText = `${prop['2']}%`;
+                    if (k3) k3.innerText = `${prop['3']}%`;
+                }
+                cachedPerCharRows = json.data.per_character || [];
+                const weak = cachedPerCharRows.filter(c => Number(c.shot3_acc) < 95).map(c => c.kana);
+                const weakEl = document.getElementById('charWeakSummary');
+                if (weakEl) {
+                    weakEl.innerText = weak.length ? `95%未満: ${weak.join('・')}` : '全文字95%以上';
+                }
+                renderPerCharTable(document.getElementById('charFilterInput')?.value || '');
+                if (refresh) {
+                    if (logBox) logBox.innerText = `精度を再計算しました（3回録画: ${prop ? prop['3'] : '--'}%）`;
+                    showToast('認識精度を更新しました');
+                }
+            } catch (e) {
+                if (refresh && logBox) logBox.innerText = `計算エラー: ${e}`;
+            } finally {
+                if (refresh && btn) { btn.removeAttribute('disabled'); btn.innerText = '精度を再計算'; }
+            }
         }
 
         async function updateModelOneClick() {
-            const btn = document.getElementById('btnQuickUpdateModel');
+            const btn = document.getElementById('btnTrainSvm');
             const logBox = document.getElementById('trainLogs');
-            if (btn) { btn.innerText = "更新中..."; btn.setAttribute('disabled', 'true'); }
-            if (logBox) logBox.innerText = "整理・前処理・再学習を実行中...";
+            if (btn) { btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> 学習中...'; btn.setAttribute('disabled', 'true'); }
+            if (logBox) logBox.innerText = "データ整理・前処理・モデル再学習を実行中...";
             try {
                 const res = await fetch('/api/update_model', { method: 'POST' });
                 const data = await res.json();
-                if (logBox) logBox.innerText = data.message;
-                showToast(data.message, data.status !== 'success');
+                if (logBox) logBox.innerText = data.message || '完了しました';
+                showToast(data.message || '更新完了', data.status !== 'success');
                 updateCounts();
-                fetchTrainStats();
+                await fetchTrainStats();
+                await loadFewShotEval(false);
+            } catch (e) {
+                if (logBox) logBox.innerText = `学習エラー: ${e}`;
+                showToast('学習に失敗しました', true);
             } finally {
-                if (btn) { btn.innerText = "モデル更新"; btn.removeAttribute('disabled'); }
+                if (btn) {
+                    btn.innerHTML = '<span class="material-symbols-outlined">model_training</span> モデルを再学習';
+                    btn.removeAttribute('disabled');
+                }
             }
         }
 
         async function cleanRawData() {
-            const res = await fetch('/api/clean_raw_data', { method: 'POST' });
-            const data = await res.json();
-            document.getElementById('trainLogs').innerText = data.message;
-            updateCounts();
+            const btn = document.getElementById('btnCleanRaw');
+            const logBox = document.getElementById('trainLogs');
+            if (btn) { btn.setAttribute('disabled', 'true'); btn.innerText = '削除中...'; }
+            if (logBox) logBox.innerText = '動きのないフレームを整理しています...';
+            try {
+                const res = await fetch('/api/clean_raw_data', { method: 'POST' });
+                const data = await res.json();
+                if (logBox) logBox.innerText = data.message || '完了しました';
+                showToast(data.message || '整理完了', data.status !== 'success');
+                updateCounts();
+            } catch (e) {
+                if (logBox) logBox.innerText = `整理エラー: ${e}`;
+            } finally {
+                if (btn) { btn.removeAttribute('disabled'); btn.innerText = '無動作フレーム削除'; }
+            }
         }
 
         async function fetchTrainStats() {
@@ -2613,132 +2973,429 @@
                 const res = await fetch('/api/train/stats');
                 const data = await res.json();
                 if (data.status === 'not_trained') return;
-                document.getElementById('chartSection').style.display = 'block';
-                if (data.pca_points) drawPCA(data.pca_points);
-                if (data.class_accuracies) drawAcc(data.class_accuracies);
+                cachedTrainStats = data;
+                const det = document.getElementById('trainChartsDetails');
+                if (det && det.open) redrawTrainCharts();
             } catch (e) {}
+        }
+
+        function redrawTrainCharts() {
+            if (!cachedTrainStats) return;
+            requestAnimationFrame(() => {
+                if (cachedTrainStats.class_accuracies) drawAcc(cachedTrainStats.class_accuracies);
+                if (cachedTrainStats.pca_points) drawPCA(cachedTrainStats.pca_points);
+            });
         }
 
         function drawPCA(points) {
             const canvas = document.getElementById('pcaCanvas');
+            if (!canvas || !canvas.clientWidth) return;
             const ctx = canvas.getContext('2d');
-            const w = canvas.width = canvas.clientWidth * window.devicePixelRatio;
-            const h = canvas.height = canvas.clientHeight * window.devicePixelRatio;
+            const dpr = window.devicePixelRatio || 1;
+            const w = canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
+            const h = canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
             ctx.clearRect(0, 0, w, h);
             const xs = points.map(p => p.x), ys = points.map(p => p.y);
             const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-            const pad = 20 * window.devicePixelRatio;
+            const pad = 18 * dpr;
             const mapX = x => pad + ((x - minX) / (maxX - minX || 1)) * (w - pad * 2);
             const mapY = y => h - (pad + ((y - minY) / (maxY - minY || 1)) * (h - pad * 2));
             const labels = [...new Set(points.map(p => p.label))];
             points.forEach(p => {
                 const hue = (labels.indexOf(p.label) * (360 / labels.length)) % 360;
                 ctx.beginPath();
-                ctx.arc(mapX(p.x), mapY(p.y), 3 * window.devicePixelRatio, 0, Math.PI * 2);
-                ctx.fillStyle = `hsl(${hue}, 60%, 48%)`;
+                ctx.arc(mapX(p.x), mapY(p.y), 3 * dpr, 0, Math.PI * 2);
+                ctx.fillStyle = `hsl(${hue}, 62%, 48%)`;
                 ctx.fill();
             });
         }
 
         function drawAcc(accs) {
             const canvas = document.getElementById('accCanvas');
+            if (!canvas || !canvas.clientWidth) return;
             const ctx = canvas.getContext('2d');
-            const w = canvas.width = canvas.clientWidth * window.devicePixelRatio;
-            const h = canvas.height = canvas.clientHeight * window.devicePixelRatio;
+            const dpr = window.devicePixelRatio || 1;
+            const w = canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
+            const h = canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
             ctx.clearRect(0, 0, w, h);
             const keys = Object.keys(accs);
             if (!keys.length) return;
-            const rowH = h / keys.length;
+            const padL = 12 * dpr, padR = 12 * dpr, padT = 14 * dpr, padB = 24 * dpr;
+            const plotW = w - padL - padR;
+            const plotH = h - padT - padB;
+            const colW = plotW / keys.length;
+            const barW = Math.max(3 * dpr, colW * 0.68);
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const labelColor = isDark ? '#c4c7c5' : '#444746';
+
             keys.forEach((k, i) => {
-                const val = accs[k], y = i * rowH;
-                const barW = (w - 80 * window.devicePixelRatio) * val;
-                ctx.fillStyle = "rgba(11,87,208,0.12)";
-                ctx.fillRect(50 * window.devicePixelRatio, y + 2, w - 80 * window.devicePixelRatio, rowH - 4);
-                ctx.fillStyle = val >= 0.9 ? "#146c2e" : "#0b57d0";
-                ctx.fillRect(50 * window.devicePixelRatio, y + 2, barW, rowH - 4);
-                ctx.fillStyle = "#444746";
-                ctx.font = `${10 * window.devicePixelRatio}px sans-serif`;
-                ctx.textAlign = "right";
-                ctx.fillText(ROMAJI_TO_KANA[k] || k, 44 * window.devicePixelRatio, y + rowH * 0.72);
-                ctx.textAlign = "left";
-                ctx.fillText(`${(val * 100).toFixed(0)}%`, w - 26 * window.devicePixelRatio, y + rowH * 0.72);
+                const val = Math.max(0, Math.min(1, Number(accs[k]) || 0));
+                const x = padL + i * colW + (colW - barW) / 2;
+                const bh = plotH * val;
+                ctx.fillStyle = isDark ? 'rgba(168,199,250,0.12)' : 'rgba(11,87,208,0.09)';
+                ctx.fillRect(x, padT, barW, plotH);
+                ctx.fillStyle = val >= 0.9 ? '#146c2e' : (val >= 0.75 ? '#0b57d0' : '#b3261e');
+                ctx.fillRect(x, padT + (plotH - bh), barW, bh);
+                ctx.fillStyle = labelColor;
+                ctx.font = `${9 * dpr}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(ROMAJI_TO_KANA[k] || k, x + barW / 2, h - 7 * dpr);
             });
         }
 
-        function updateK(val) { document.getElementById('valK').innerText = val; }
+        /* 簡易モーション生成（K-Means） */
+        function updateK(val) {
+            const v1 = document.getElementById('valK');
+            const v2 = document.getElementById('valKDetail');
+            if (v1) v1.innerText = val;
+            if (v2) v2.innerText = val;
+            refreshSimpleVlaStatus();
+        }
+
+        async function refreshSimpleVlaStatus() {
+            const chip = document.getElementById('simpleVlaStatusChip');
+            if (!chip) return;
+            const k = document.getElementById('sliderK')?.value || 64;
+            try {
+                const res = await fetch(`/api/vla/stats?n_clusters=${k}`);
+                const data = await res.json();
+                if (data && data.has_model) {
+                    chip.innerText = `学習済み (K=${k})`;
+                    chip.className = 'm3-chip ok';
+                } else {
+                    chip.innerText = '未学習（STEP 1を実行）';
+                    chip.className = 'm3-chip';
+                }
+            } catch (e) {}
+        }
 
         async function runQuantize() {
             const k = document.getElementById('sliderK').value;
+            const logBox = document.getElementById('vlaLogs');
+            logBox.innerText = `K-Means (K=${k}) を作成中...`;
             const res = await fetch(`/api/vla/quantize?n_clusters=${k}`, { method: 'POST' });
             const data = await res.json();
-            document.getElementById('vlaLogs').innerText = data.message;
+            logBox.innerText = data.message || '完了';
+            showToast(data.status === 'success' ? 'K-Means 作成完了' : (data.message || 'エラー'), data.status !== 'success');
+            refreshSimpleVlaStatus();
         }
 
         async function runExportVLA() {
             const k = document.getElementById('sliderK').value;
+            const logBox = document.getElementById('vlaLogs');
+            logBox.innerText = `JSONL (K=${k}) を出力中...`;
             const res = await fetch(`/api/vla/export?n_clusters=${k}`, { method: 'POST' });
             const data = await res.json();
-            document.getElementById('vlaLogs').innerText = `出力完了: ${data.discrete_file}`;
+            logBox.innerText = data.status === 'success'
+                ? `${data.message}\nファイル: ${data.discrete_file || ''}`
+                : (data.message || '出力エラー');
+            showToast(data.status === 'success' ? 'JSONL 出力完了' : (data.message || 'エラー'), data.status !== 'success');
+            refreshSimpleVlaStatus();
         }
 
         async function runTrainVLA() {
             const k = document.getElementById('sliderK').value;
-            const res = await fetch(`/api/vla/train?n_clusters=${k}`, { method: 'POST' });
-            const data = await res.json();
-            document.getElementById('vlaLogs').innerText = data.message;
+            const btn = document.getElementById('btnSimpleVlaTrain');
+            const logBox = document.getElementById('vlaLogs');
+            if (btn) { btn.setAttribute('disabled', 'true'); btn.innerText = '準備・学習中...'; }
+            logBox.innerText = `K-Means 作成 → JSONL 出力 → モデル学習 (K=${k}) を実行中...`;
+            try {
+                const res = await fetch(`/api/vla/train?n_clusters=${k}`, { method: 'POST' });
+                const data = await res.json();
+                logBox.innerText = data.message || '完了';
+                showToast(data.status === 'success' ? '簡易モデルの学習が完了しました' : (data.message || '学習エラー'), data.status !== 'success');
+                refreshSimpleVlaStatus();
+            } catch (e) {
+                logBox.innerText = `学習エラー: ${e}`;
+            } finally {
+                if (btn) { btn.removeAttribute('disabled'); btn.innerText = 'まとめて準備・学習'; }
+            }
         }
 
-        async function runGenerateVLA(sendToUHand = false) {
+        async function runGenerateVLA(sendToUHand = true) {
             const k = parseInt(document.getElementById('sliderK').value) || 64;
-            const prompt = document.getElementById('vlaPromptInput').value.trim() || "あ";
-            const res = await fetch('/api/vla/generate', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ prompt, n_clusters: k, send_to_uhand: sendToUHand })
-            });
-            const data = await res.json();
-            document.getElementById('vlaLogs').innerText = data.message;
+            const prompt = document.getElementById('vlaPromptInput').value.trim() || "ありがとう";
+            const btn = document.getElementById('btnSimpleVlaGen');
+            const logBox = document.getElementById('vlaLogs');
+            if (btn) { btn.setAttribute('disabled', 'true'); btn.innerText = '生成中...'; }
+            logBox.innerText = `「${prompt}」の手話モーションを生成中...`;
+            try {
+                const res = await fetch('/api/vla/generate', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ prompt, n_clusters: k, send_to_uhand: sendToUHand })
+                });
+                const data = await res.json();
+                logBox.innerText = data.message || '完了';
+                showToast(data.status === 'success' ? `「${prompt}」を生成・再生しました` : (data.message || '生成エラー'), data.status !== 'success');
+            } catch (e) {
+                logBox.innerText = `生成エラー: ${e}`;
+            } finally {
+                if (btn) { btn.removeAttribute('disabled'); btn.innerText = '生成して動かす'; }
+            }
         }
+
+        /* OpenVLA 互換 LoRA VLA */
+        let vlaTrainWasRunning = false;
 
         async function refreshVLALoraStatus() {
-            const statusEl = document.getElementById('vlaLoraStatusText');
             const ramBadge = document.getElementById('vlaLoraRamBadge');
-            if (!statusEl) return;
+            const s1 = document.getElementById('vlaStep1Chip');
+            const s2 = document.getElementById('vlaStep2Chip');
+            const s3 = document.getElementById('vlaStep3Chip');
+            const dsTextEl = document.getElementById('vlaLoraDatasetText');
+            const s3Hint = document.getElementById('vlaStep3Hint');
+            const predBtn = document.getElementById('btnVlaPredict');
+            if (!s1) return;
             try {
                 const res = await fetch('/api/vla/lora/status');
                 const data = await res.json();
                 const ds = data.dataset_summary;
-                const dsText = ds ? `データ: ${ds.num_classes}文字 / 学習${ds.train_all}件 / テスト${ds.test}件` : 'データ未生成';
-                const adText = (data.adapters && data.adapters.length > 0) ? `LoRA: ${data.adapters.join(', ')}` : 'LoRA: なし';
-                statusEl.innerText = `${dsText}  |  ${adText}`;
+                if (ds) {
+                    s1.innerText = '完了';
+                    s1.className = 'm3-chip ok';
+                    if (dsTextEl) dsTextEl.innerText = `作成済み: ${ds.num_classes}文字 / 学習${ds.train_all}件（1-shot:${ds.fewshot_1}・3-shot:${ds.fewshot_3}） / テスト${ds.test}件`;
+                } else {
+                    s1.innerText = '未作成';
+                    s1.className = 'm3-chip';
+                    if (dsTextEl) dsTextEl.innerText = 'まだデータセットがありません。ボタンを押して生成してください。';
+                }
+
+                const hasAdapter = !!(data.adapters && data.adapters.length > 0);
+                if (!vlaTrainWasRunning) {
+                    if (hasAdapter) {
+                        const latestName = data.adapters[data.adapters.length - 1];
+                        s2.innerText = `学習済み (${data.adapters.length}件)`;
+                        s2.className = 'm3-chip ok';
+                        if (s3) { s3.innerText = '推論できます'; s3.className = 'm3-chip ok'; }
+                        if (s3Hint) {
+                            s3Hint.innerText = `学習済み LoRA（${latestName}）の準備が完了しました！カメラに手話を映して下のボタンを押すと、VLA が手話を読み取り uHand を動かします（カメラ停止中はテスト画像で試せます）。`;
+                        }
+                        if (predBtn) {
+                            predBtn.removeAttribute('disabled');
+                            predBtn.className = 'm3-btn m3-btn-filled';
+                        }
+                    } else {
+                        s2.innerText = '未学習';
+                        s2.className = 'm3-chip';
+                        if (s3) { s3.innerText = '0-shotテストのみ'; s3.className = 'm3-chip'; }
+                        if (s3Hint) s3Hint.innerText = '※ LoRA 未学習のため、今は動作確認（0-shot）のみです。先に STEP 2 を実行すると正しく判定できます。';
+                        if (predBtn) {
+                            predBtn.removeAttribute('disabled');
+                            predBtn.className = 'm3-btn m3-btn-tonal';
+                        }
+                    }
+                }
+
                 if (ramBadge) {
-                    ramBadge.innerText = data.loaded_in_ram ? 'RAM読込中' : 'RAM未読込';
+                    ramBadge.innerText = data.loaded_in_ram ? 'RAM読込中 (約7.5GB)' : 'RAM未読込';
                     ramBadge.className = data.loaded_in_ram ? 'm3-chip active' : 'm3-chip ok';
                 }
             } catch (e) {}
         }
 
         async function prepareVLALoraDataset() {
+            const btn = document.getElementById('btnVlaPrep');
             const logBox = document.getElementById('vlaLoraLogs');
-            logBox.innerText = '生成中...';
-            const res = await fetch('/api/vla/lora/prepare_dataset', { method: 'POST' });
+            if (btn) { btn.setAttribute('disabled', 'true'); btn.innerText = '生成中...'; }
+            logBox.innerText = 'OpenVLA 互換データセットを生成中...';
+            try {
+                const res = await fetch('/api/vla/lora/prepare_dataset', { method: 'POST' });
+                const data = await res.json();
+                logBox.innerText = data.message || '完了';
+                showToast(data.status === 'success' ? 'データセットを生成しました' : (data.message || 'エラー'), data.status !== 'success');
+                refreshVLALoraStatus();
+            } finally {
+                if (btn) { btn.removeAttribute('disabled'); btn.innerText = 'データセットを生成・更新'; }
+            }
+        }
+
+        async function startVLALoraTrain() {
+            const preset = (document.getElementById('vlaTrainPreset')?.value || '1:15').split(':');
+            const shots = parseInt(preset[0], 10) || 1;
+            const maxSteps = parseInt(preset[1], 10) || 15;
+            const logBox = document.getElementById('vlaLoraLogs');
+            logBox.innerText = `LoRA 学習を開始しています (${shots}-shot / ${maxSteps}step)...`;
+            const res = await fetch('/api/vla/lora/train_start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ shots_per_class: shots, max_steps: maxSteps })
+            });
             const data = await res.json();
-            logBox.innerText = data.message;
-            refreshVLALoraStatus();
+            showToast(data.message || '開始しました', data.status !== 'success');
+            if (data.status === 'success') {
+                pollVLALoraTrainStatus();
+            } else {
+                logBox.innerText = data.message || '開始エラー';
+            }
+        }
+
+        async function stopVLALoraTrain() {
+            const res = await fetch('/api/vla/lora/train_stop', { method: 'POST' });
+            const data = await res.json();
+            showToast(data.message || '停止を要求しました');
+            pollVLALoraTrainStatus();
+        }
+
+        async function pollVLALoraTrainStatus() {
+            try {
+                const res = await fetch('/api/vla/lora/train_status');
+                const data = await res.json();
+                const startBtn = document.getElementById('btnVlaTrainStart');
+                const stopBtn = document.getElementById('btnVlaTrainStop');
+                const predBtn = document.getElementById('btnVlaPredict');
+                const s2 = document.getElementById('vlaStep2Chip');
+                const s3 = document.getElementById('vlaStep3Chip');
+                const s3Hint = document.getElementById('vlaStep3Hint');
+                const logBox = document.getElementById('vlaLoraLogs');
+
+                if (data.logs && data.logs.length > 0 && logBox) {
+                    logBox.innerText = data.logs.join('\n');
+                    logBox.scrollTop = logBox.scrollHeight;
+                }
+
+                if (data.running) {
+                    vlaTrainWasRunning = true;
+                    if (startBtn) { startBtn.setAttribute('disabled', 'true'); startBtn.innerText = `学習中 (${data.elapsed_sec}s)...`; }
+                    if (stopBtn) stopBtn.style.display = 'inline-flex';
+                    if (s2) { s2.innerText = `学習中 (${data.elapsed_sec}s)`; s2.className = 'm3-chip active'; }
+                    if (s3) { s3.innerText = '学習完了待ち'; s3.className = 'm3-chip active'; }
+                    if (s3Hint) s3Hint.innerText = 'STEP 2 の LoRA 学習が実行中です。メモリ干渉を防ぐため、学習が完了するまで推論はお待ちください。';
+                    if (predBtn) predBtn.setAttribute('disabled', 'true');
+                    clearTimeout(vlaTrainPollTimer);
+                    vlaTrainPollTimer = setTimeout(pollVLALoraTrainStatus, 2500);
+                } else {
+                    const justFinished = vlaTrainWasRunning;
+                    vlaTrainWasRunning = false;
+                    if (startBtn) { startBtn.removeAttribute('disabled'); startBtn.innerText = 'このMacでLoRA学習を開始'; }
+                    if (stopBtn) stopBtn.style.display = 'none';
+                    clearTimeout(vlaTrainPollTimer);
+                    await refreshVLALoraStatus();
+                    if (justFinished && data.returncode === 0) {
+                        showToast('LoRA学習が完了しました！STEP 3 の「VLAで推論して動かす」から試せます');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function copyColabCommand() {
+            const cmd = "python vla/vla-scripts/finetune.py --shots_per_class 3 --max_steps 180";
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(cmd).then(() => showToast('Colab/ターミナル用コマンドをコピーしました'));
+            } else {
+                showToast(cmd);
+            }
         }
 
         async function runVLALoraPredict() {
+            const btn = document.getElementById('btnVlaPredict');
             const logBox = document.getElementById('vlaLoraLogs');
-            logBox.innerText = '推論中...';
-            const res = await fetch('/api/vla/lora/predict', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({}) });
+            const srcRaw = document.getElementById('vlaPredictSource')?.value || 'auto:';
+            const [sourceMode, testKana] = srcRaw.split(':');
+            if (btn) { btn.setAttribute('disabled', 'true'); btn.innerHTML = '<span class="material-symbols-outlined">hourglass_top</span> 推論中...'; }
+            logBox.innerText = 'VLA モデルを読み込み・推論中（初回は数秒〜十数秒かかります）...';
+            try {
+                const res = await fetch('/api/vla/lora/predict', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ source: sourceMode || 'auto', test_kana: testKana || null })
+                });
+                const data = await res.json();
+                logBox.innerText = data.message || '完了';
+                showToast(data.status === 'success' ? 'VLA推論が完了しました' : (data.message || '推論エラー'), data.status !== 'success');
+                refreshVLALoraStatus();
+            } catch (e) {
+                logBox.innerText = `推論エラー: ${e}`;
+            } finally {
+                if (btn) {
+                    btn.removeAttribute('disabled');
+                    btn.innerHTML = '<span class="material-symbols-outlined">play_arrow</span> VLAで推論して動かす';
+                }
+            }
+        }
+
+        let vlaEvalPollTimer = null;
+
+        async function startVLALoraEval() {
+            const raw = (document.getElementById('vlaEvalPreset')?.value || '10:1').split(':');
+            const maxSamples = parseInt(raw[0], 10);
+            const useAdapter = raw[1] !== '0';
+            const res = await fetch('/api/vla/lora/eval_start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ max_samples: isNaN(maxSamples) ? 10 : maxSamples, use_adapter: useAdapter })
+            });
             const data = await res.json();
-            logBox.innerText = data.message;
-            refreshVLALoraStatus();
+            showToast(data.message || '精度テストを開始しました', data.status !== 'success');
+            if (data.status === 'success') {
+                pollVLALoraEvalStatus();
+            }
+        }
+
+        async function stopVLALoraEval() {
+            const res = await fetch('/api/vla/lora/eval_stop', { method: 'POST' });
+            const data = await res.json();
+            showToast(data.message || '停止を要求しました');
+        }
+
+        async function pollVLALoraEvalStatus() {
+            try {
+                const res = await fetch('/api/vla/lora/eval_status');
+                const data = await res.json();
+                const startBtn = document.getElementById('btnVlaEvalStart');
+                const stopBtn = document.getElementById('btnVlaEvalStop');
+                const chip = document.getElementById('vlaStep4Chip');
+                const wrap = document.getElementById('vlaEvalSummaryWrap');
+                const tbody = document.getElementById('vlaEvalTableBody');
+
+                if (data.error) {
+                    if (chip) { chip.innerText = 'エラー'; chip.className = 'm3-chip'; }
+                    document.getElementById('vlaLoraLogs').innerText = data.error;
+                }
+
+                if (data.running || (data.results && data.results.length > 0)) {
+                    if (wrap) wrap.style.display = 'block';
+                    const accEl = document.getElementById('vlaEvalAcc');
+                    const maeEl = document.getElementById('vlaEvalMae');
+                    const progEl = document.getElementById('vlaEvalProg');
+                    if (accEl) accEl.innerText = `${data.kana_acc_pct}%`;
+                    if (maeEl) maeEl.innerText = `${data.mean_finger_mae}%`;
+                    if (progEl) progEl.innerText = `${data.done}/${data.total}`;
+                    if (tbody) {
+                        tbody.innerHTML = (data.results || []).map(r => `
+                            <tr>
+                                <td><strong>${escapeHtml(r.kana)}</strong></td>
+                                <td>${escapeHtml(r.pred_kana)}</td>
+                                <td style="font-weight:700; color:${r.correct ? 'var(--md-sys-color-tertiary)' : 'var(--md-sys-color-error)'};">${r.correct ? '○' : '×'}</td>
+                                <td class="mono" style="text-align:right;">${r.finger_mae}%</td>
+                                <td class="mono muted">${(r.pred_bends || []).join(',')} / ${(r.true_bends || []).join(',')}</td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+
+                if (data.running) {
+                    if (startBtn) { startBtn.setAttribute('disabled', 'true'); startBtn.innerText = `比較中 (${data.done}/${data.total})...`; }
+                    if (stopBtn) stopBtn.style.display = 'inline-flex';
+                    if (chip) { chip.innerText = `計測中 (${data.done}/${data.total})`; chip.className = 'm3-chip active'; }
+                    clearTimeout(vlaEvalPollTimer);
+                    vlaEvalPollTimer = setTimeout(pollVLALoraEvalStatus, 1800);
+                } else {
+                    if (startBtn) { startBtn.removeAttribute('disabled'); startBtn.innerText = '正解データと比較する'; }
+                    if (stopBtn) stopBtn.style.display = 'none';
+                    clearTimeout(vlaEvalPollTimer);
+                    if (data.results && data.results.length > 0 && chip) {
+                        chip.innerText = `${data.adapter_label}: 正答${data.kana_acc_pct}% / 誤差${data.mean_finger_mae}%`;
+                        chip.className = 'm3-chip ok';
+                    }
+                }
+            } catch (e) {}
         }
 
         async function unloadVLALora() {
             const res = await fetch('/api/vla/lora/unload', { method: 'POST' });
             const data = await res.json();
             document.getElementById('vlaLoraLogs').innerText = data.message;
+            showToast(data.message);
             refreshVLALoraStatus();
         }
 

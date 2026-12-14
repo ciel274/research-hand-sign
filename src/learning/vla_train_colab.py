@@ -308,8 +308,14 @@ def _extract_kana_sequence(user_text: str) -> list[str]:
     if text in ROMAJI_TO_KANA:
         return [ROMAJI_TO_KANA[text]]
 
-    # ひらがな1文字ずつに分解（対応する50音のみ抽出）
-    kana_chars = [ch for ch in text if ch in KANA_TO_ROMAJI]
+    # 漢字・カタカナ・濁音・小書き文字も五十音へ正規化（例: ありがとう -> ありかとう）
+    try:
+        from learning.ollama_dialogue import japanese_text_to_hiragana, normalize_to_sign_hiragana
+        hira = japanese_text_to_hiragana(text)
+        kana_chars = [ch for ch in normalize_to_sign_hiragana(hira) if ch in KANA_TO_ROMAJI]
+    except Exception:
+        kana_chars = [ch for ch in text if ch in KANA_TO_ROMAJI]
+
     if kana_chars:
         return kana_chars
     return ["あ"]
