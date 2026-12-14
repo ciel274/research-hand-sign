@@ -1,0 +1,6 @@
+# OpenVLA 互換 LoRA VLA（Qwen2.5-VL）を Mac ローカル / Colab で実行・学習する際の追加パッケージ
+transformers>=4.49.0,<5.0.0
+peft
+accelerate
+qwen-vl-utils
+safetensors

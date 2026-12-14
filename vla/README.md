@@ -3,6 +3,11 @@
 このフォルダは **本家 OpenVLA (`openvla/openvla`) と同じ配置・命名** にしてあるため階層が分かれていますが、普段メンバーが実行するのは下の **2本だけ** です。
 
 - **Colab Pro で回すとき**: [notebooks/train_uhand_vla_colab.ipynb](notebooks/train_uhand_vla_colab.ipynb) を上から実行するだけ
+- **Mac ローカル（M5 / Apple Silicon）で回すとき**:
+  ```bash
+  .venv/bin/pip install -r vla/requirements_vla.txt
+  .venv/bin/python vla/vla-scripts/finetune.py --shots_per_class 3 --max_steps 120
+  ```
 - **本家 OpenVLA から変えた場所を見るとき**: [OPENVLA_DIFF.md](OPENVLA_DIFF.md) を見るだけ
 
 ### 中身のメモ（普段いじらなくてOK）
