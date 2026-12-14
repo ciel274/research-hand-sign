@@ -94,15 +94,15 @@ class SignVLADataset(Dataset):
         kana = str(rec.get("kana") or "")
 
         if self.mode == "action_only":
-            target_text = action_str
+            target_prefix = ""
         else:
-            # 双方向モード: 言語（手話の読み）＋ OpenVLA 離散アクショントークン列を1モデルで同時出力
-            target_text = f"手話:{kana} 動作:{action_str}"
+            # 双方向モード: 言語（手話の読み）＋ OpenVLA 離散アクショントークンID列を直結
+            target_prefix = f"手話:{kana} 動作:"
 
         return {
             "image": image,
             "prompt_text": prompt_text,
-            "target_text": target_text,
+            "target_prefix": target_prefix,
             "kana": kana,
             "romaji": str(rec.get("romaji") or ""),
             "raw_action": raw_action,
@@ -113,19 +113,26 @@ class SignVLADataset(Dataset):
 
 @dataclass
 class PaddedCollatorForActionPrediction:
-    """本家 OpenVLA 同名 Collator (Qwen2.5-VL AutoProcessor 対応版).
+    """本家 OpenVLA 同名 Collator (Qwen2.5-VL AutoProcessor 対応・トークンID直結版).
 
-    プロンプト部分のラベルを IGNORE_INDEX (-100) でマスクし、
-    応答（手話言語＋アクショントークン）部分のみで Cross-Entropy Loss を計算する。
+    ・6軸アクショントークンを文字列経由で再トークナイズせず、数値IDのまま直接連結する
+      （Qwen2.5 BPE の NFC 正規化による11トークン分裂バグを完全に根治）。
+    ・プロンプト部分のラベルを IGNORE_INDEX (-100) でマスクし、
+      応答（手話言語＋6軸アクショントークン＋EOS）のみで Cross-Entropy Loss を計算する。
     """
 
     processor: Any
     ignore_index: int = IGNORE_INDEX
 
     def __call__(self, instances: List[Dict[str, Any]]) -> Dict[str, Any]:
-        full_texts: List[str] = []
-        prompt_only_texts: List[str] = []
-        images: List[Image.Image] = []
+        tok = self.processor.tokenizer
+        pad_id = tok.pad_token_id if tok.pad_token_id is not None else (tok.eos_token_id or 0)
+        eos_id = tok.eos_token_id
+
+        seq_input_ids: List[List[int]] = []
+        seq_labels: List[List[int]] = []
+        pixel_values_list: List[torch.Tensor] = []
+        image_grid_list: List[torch.Tensor] = []
 
         for ex in instances:
             user_messages = [
@@ -137,52 +144,54 @@ class PaddedCollatorForActionPrediction:
                     ],
                 }
             ]
-            full_messages = user_messages + [
-                {
-                    "role": "assistant",
-                    "content": [{"type": "text", "text": ex["target_text"]}],
-                }
-            ]
-            prompt_only_texts.append(
-                self.processor.apply_chat_template(user_messages, tokenize=False, add_generation_prompt=True)
+            prompt_str = self.processor.apply_chat_template(
+                user_messages, tokenize=False, add_generation_prompt=True
             )
-            full_texts.append(
-                self.processor.apply_chat_template(full_messages, tokenize=False, add_generation_prompt=False)
+            prompt_enc = self.processor(
+                text=[prompt_str],
+                images=[ex["image"]],
+                padding=False,
+                return_tensors="pt",
             )
-            images.append(ex["image"])
+            prompt_ids = prompt_enc["input_ids"][0].tolist()
 
-        model_inputs = self.processor(
-            text=full_texts,
-            images=images,
-            padding=True,
-            return_tensors="pt",
-        )
-        prompt_inputs = self.processor(
-            text=prompt_only_texts,
-            images=images,
-            padding=True,
-            return_tensors="pt",
-        )
+            # 応答テキスト接頭辞 + 6軸アクショントークンID（文字列変換なし直結）+ EOS
+            prefix_ids = tok.encode(ex["target_prefix"], add_special_tokens=False) if ex["target_prefix"] else []
+            act_ids = [int(x) for x in ex["action_token_ids"].tolist()]
+            resp_ids = prefix_ids + act_ids + ([int(eos_id)] if eos_id is not None else [])
 
-        labels = model_inputs["input_ids"].clone()
-        pad_id = self.processor.tokenizer.pad_token_id
-        if pad_id is not None:
-            labels[labels == pad_id] = self.ignore_index
+            seq_input_ids.append(prompt_ids + resp_ids)
+            seq_labels.append([self.ignore_index] * len(prompt_ids) + resp_ids)
 
-        # プロンプト区間（画像トークン＋指示文）は損失計算から除外（left/right padding両対応）
-        full_attn = model_inputs["attention_mask"]
-        prompt_attn = prompt_inputs["attention_mask"]
-        for i in range(len(instances)):
-            non_pad = (full_attn[i] == 1).nonzero(as_tuple=False)
-            start_idx = int(non_pad[0].item()) if len(non_pad) > 0 else 0
-            prompt_len = int(prompt_attn[i].sum().item())
-            labels[i, start_idx : start_idx + prompt_len] = self.ignore_index
+            if "pixel_values" in prompt_enc:
+                pixel_values_list.append(prompt_enc["pixel_values"])
+            if "image_grid_thw" in prompt_enc:
+                image_grid_list.append(prompt_enc["image_grid_thw"])
 
-        model_inputs["labels"] = labels
-        model_inputs["raw_actions"] = torch.tensor(
-            np.stack([ex["raw_action"] for ex in instances]), dtype=torch.float32
-        )
-        model_inputs["action_token_ids"] = torch.tensor(
-            np.stack([ex["action_token_ids"] for ex in instances]), dtype=torch.long
-        )
+        max_len = max(len(x) for x in seq_input_ids)
+        batch_input_ids: List[List[int]] = []
+        batch_attn_mask: List[List[int]] = []
+        batch_labels: List[List[int]] = []
+
+        for ids, labs in zip(seq_input_ids, seq_labels):
+            pad_n = max_len - len(ids)
+            batch_input_ids.append(ids + [int(pad_id)] * pad_n)
+            batch_attn_mask.append([1] * len(ids) + [0] * pad_n)
+            batch_labels.append(labs + [self.ignore_index] * pad_n)
+
+        model_inputs: Dict[str, Any] = {
+            "input_ids": torch.tensor(batch_input_ids, dtype=torch.long),
+            "attention_mask": torch.tensor(batch_attn_mask, dtype=torch.long),
+            "labels": torch.tensor(batch_labels, dtype=torch.long),
+            "raw_actions": torch.tensor(
+                np.stack([ex["raw_action"] for ex in instances]), dtype=torch.float32
+            ),
+            "action_token_ids": torch.tensor(
+                np.stack([ex["action_token_ids"] for ex in instances]), dtype=torch.long
+            ),
+        }
+        if pixel_values_list:
+            model_inputs["pixel_values"] = torch.cat(pixel_values_list, dim=0)
+        if image_grid_list:
+            model_inputs["image_grid_thw"] = torch.cat(image_grid_list, dim=0)
         return model_inputs

@@ -88,7 +88,9 @@ def compute_openvla_batch_metrics(
     shift_logits = logits[:, :-1, :]
     shift_labels = labels[:, 1:]
 
-    action_mask = shift_labels > action_tokenizer.action_token_begin_idx
+    action_mask = (shift_labels > action_tokenizer.action_token_begin_idx) & (
+        shift_labels < action_tokenizer._base_vocab_size
+    )
     if not bool(action_mask.any().item()):
         return {"action_accuracy": 0.0, "action_l1_loss": 0.0, "uhand_mae_pct": 0.0}
 
@@ -158,13 +160,18 @@ def finetune(cfg: FinetuneConfig) -> Dict[str, Any]:
     if use_4bit:
         vla = prepare_model_for_kbit_training(vla)
 
-    # 2. LoRA (PEFT) を適用（本家 OpenVLA と同じ `use_lora`, `lora_rank`, `lora_dropout`）
+    # 2. LoRA (PEFT) を適用（言語側＋Vision Encoder＋Merger すべてに LoRA を挿入）
     if cfg.use_lora:
         lora_config = LoraConfig(
             r=cfg.lora_rank,
             lora_alpha=min(cfg.lora_rank * 2, 32),
             lora_dropout=cfg.lora_dropout,
-            target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+            target_modules=[
+                "q_proj", "k_proj", "v_proj", "o_proj",
+                "gate_proj", "up_proj", "down_proj",
+                # [MODIFIED from OpenVLA] 骨格画像の特徴認識を強化するため Vision Encoder & Merger にも LoRA 適用
+                "qkv", "proj", "merger.mlp.0", "merger.mlp.2",
+            ],
             init_lora_weights="gaussian",
             bias="none",
             task_type="CAUSAL_LM",
@@ -210,7 +217,13 @@ def finetune(cfg: FinetuneConfig) -> Dict[str, Any]:
         collate_fn=collator,
     )
 
-    optimizer = AdamW([p for p in vla.parameters() if p.requires_grad], lr=cfg.learning_rate)
+    from transformers import get_cosine_schedule_with_warmup
+
+    optimizer = AdamW([p for p in vla.parameters() if p.requires_grad], lr=cfg.learning_rate, weight_decay=0.01)
+    warmup_steps = max(5, cfg.max_steps // 15)
+    scheduler = get_cosine_schedule_with_warmup(
+        optimizer, num_warmup_steps=warmup_steps, num_training_steps=cfg.max_steps
+    )
 
     # 4. 学習ループ（勾配累積＋本家互換メトリクス記録）
     vla.train()
@@ -238,6 +251,7 @@ def finetune(cfg: FinetuneConfig) -> Dict[str, Any]:
             if micro_step % cfg.grad_accumulation_steps == 0:
                 torch.nn.utils.clip_grad_norm_(vla.parameters(), 1.0)
                 optimizer.step()
+                scheduler.step()
                 optimizer.zero_grad()
                 global_step += 1
 

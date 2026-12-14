@@ -107,12 +107,24 @@ class UHandVLA:
 
         self.model.eval()
         self.action_tokenizer = ActionTokenizer(self.processor.tokenizer)
+        self._nfc_action_map: Dict[tuple, int] = {}
+        self._action_prefix_ids: List[int] = []
+        tok = self.processor.tokenizer
+        begin_idx = self.action_tokenizer.action_token_begin_idx
+        base_vocab = self.action_tokenizer._base_vocab_size
+        for tid in range(begin_idx + 1, base_vocab):
+            re_ids = tuple(tok.encode(tok.decode([tid]), add_special_tokens=False))
+            if re_ids and re_ids != (tid,):
+                self._nfc_action_map[re_ids] = tid
+        self._action_prefix_ids = tok.encode("動作:", add_special_tokens=False)
 
     def unload(self) -> None:
         """RAM / VRAM 圧迫を防ぐため、モデルを完全にアンロードしてメモリを解放する。"""
         self.model = None
         self.processor = None
         self.action_tokenizer = None
+        self._nfc_action_map = {}
+        self._action_prefix_ids = []
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -138,16 +150,54 @@ class UHandVLA:
         return {k: v.to(self.model.device) for k, v in inputs.items()}
 
     def _extract_action_ids(self, generated_ids: np.ndarray) -> np.ndarray:
-        """生成されたトークンID列から OpenVLA アクション領域の6トークンを抽出する。"""
+        """生成されたトークンID列から OpenVLA アクション領域の6トークンを抽出する。
+
+        Qwen2.5 系トークナイザでは語彙末尾256個の一部（CJK互換漢字等11個）が
+        decode->encode 時に NFC 正規化で別IDへ変換され、さらに <|im_end|> 等の
+        特殊トークンID (>= base_vocab) が末尾に付くため、それらを正しく除外・復元する。
+        """
         assert self.action_tokenizer is not None
         begin_idx = self.action_tokenizer.action_token_begin_idx
-        action_ids = [int(t) for t in generated_ids if int(t) > begin_idx]
+        base_vocab = self.action_tokenizer._base_vocab_size
+
+        # 特殊トークン (EOS <|im_end|> 等, >= base_vocab) より手前だけを対象にする
+        seq = [int(t) for t in generated_ids]
+        clean_seq: List[int] = []
+        for t in seq:
+            if t >= base_vocab:
+                break
+            clean_seq.append(t)
+
+        # "動作:" マーカーがある場合はその後ろだけ走査（テキスト部との誤一致を防止）
+        start_pos = 0
+        pref = getattr(self, "_action_prefix_ids", [])
+        if pref and len(clean_seq) >= len(pref):
+            for idx in range(len(clean_seq) - len(pref) + 1):
+                if clean_seq[idx : idx + len(pref)] == pref:
+                    start_pos = idx + len(pref)
+                    break
+
+        nfc_map = getattr(self, "_nfc_action_map", {})
+        action_ids: List[int] = []
+        i = start_pos
+        n = len(clean_seq)
+        while i < n and len(action_ids) < UHAND_ACTION_DIM:
+            if i + 2 <= n and (clean_seq[i], clean_seq[i + 1]) in nfc_map:
+                action_ids.append(nfc_map[(clean_seq[i], clean_seq[i + 1])])
+                i += 2
+            elif (clean_seq[i],) in nfc_map:
+                action_ids.append(nfc_map[(clean_seq[i],)])
+                i += 1
+            elif begin_idx < clean_seq[i] < base_vocab:
+                action_ids.append(clean_seq[i])
+                i += 1
+            else:
+                i += 1
+
         if len(action_ids) >= UHAND_ACTION_DIM:
             return np.asarray(action_ids[:UHAND_ACTION_DIM], dtype=np.int64)
-        # トークン数が足りない場合は末尾から補完（0-shot 時の安全フォールバック）
-        if len(generated_ids) >= UHAND_ACTION_DIM:
-            return np.asarray(generated_ids[-UHAND_ACTION_DIM:], dtype=np.int64)
-        pad_id = self.action_tokenizer._base_vocab_size - 128
+        # トークン数が足りない場合の安全フォールバック（0-shot 時）
+        pad_id = base_vocab - 128
         return np.asarray(action_ids + [pad_id] * (UHAND_ACTION_DIM - len(action_ids)), dtype=np.int64)
 
     @torch.inference_mode()
