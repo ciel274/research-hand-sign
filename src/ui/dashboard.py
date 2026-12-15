@@ -2254,18 +2254,20 @@ def predict_vla_lora_api(payload: Optional[VLALoraPredictPayload] = None):
         }
         has_adapter = bool(adapter_dir and os.path.exists(os.path.join(adapter_dir, "adapter_config.json")))
         adapter_label = os.path.basename(adapter_dir) if has_adapter and adapter_dir else "未学習(0-shot)"
-        play_hand_steps_async(
-            [step],
-            return_to_open=False,
-            subtitle_info={
-                "dialogue_id": None,
-                "user_text": input_source_label,
-                "reply_jp": f"VLA判定: 「{pred['pred_kana'] or '未判定'}」 → uHand動作出力",
-                "reply_hiragana": pred["pred_kana"],
-                "sign_chars": [],
-                "model": f"UHandVLA ({adapter_label})",
-            },
-        )
+        action_valid = bool(pred.get("action_valid", True))
+        if action_valid:
+            play_hand_steps_async(
+                [step],
+                return_to_open=False,
+                subtitle_info={
+                    "dialogue_id": None,
+                    "user_text": input_source_label,
+                    "reply_jp": f"VLA判定: 「{pred['pred_kana'] or '未判定'}」 → uHand動作出力",
+                    "reply_hiragana": pred["pred_kana"],
+                    "sign_chars": [],
+                    "model": f"UHandVLA ({adapter_label})",
+                },
+            )
         b = [int(round(act[i])) for i in range(5)]
         wrist_deg = int(round(act[5]))
 
@@ -2275,6 +2277,10 @@ def predict_vla_lora_api(payload: Optional[VLALoraPredictPayload] = None):
             f"推論した手話: 「{pred['pred_kana'] or '判定不能(?)'}」",
             f"uHand出力: 親{b[0]}% / 人{b[1]}% / 中{b[2]}% / 薬{b[3]}% / 小{b[4]}% / 手首{wrist_deg}°",
         ]
+        if not action_valid:
+            lines.append(
+                f"⚠ 無効な動作出力（理由: {pred.get('invalid_reason') or 'unknown'} / 有効トークン {pred.get('n_valid_action_tokens', 0)}/6）のため、安全上 uHand 実機への送信を停止しました。"
+            )
         if gt_row is not None:
             exp_kana = str(gt_row.get("kana") or "")
             exp_act = [float(x) for x in gt_row.get("action", [0] * 6)]

@@ -1,0 +1,49 @@
+{
+  "timestamp_utc": "2026-12-15T15:28:04.851458+00:00",
+  "script": "vla/vla-scripts/evaluate_baselines.py",
+  "git_commit": "b5ba9c285ed93c909ca6105d25c54c178158813f",
+  "git_branch": "main",
+  "git_dirty": true,
+  "python_version": "3.9.6",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "library_versions": {
+    "torch": "2.8.0",
+    "torchvision": "0.23.0",
+    "transformers": "4.57.6",
+    "peft": "0.17.1",
+    "bitsandbytes": "not_installed",
+    "sklearn": "1.6.1",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "PIL": "11.3.0"
+  },
+  "dataset_sha256": {
+    "fewshot_1": "10a524e218d9fbdaf1ddecb39c25ae94b16bac732221de21e5f2becf35d89878",
+    "fewshot_3": "c6f4053dd9ffc00d395a76df6fa58c077628597c91021b1c010ae559f5791ffa",
+    "fewshot_5": "9fe967023669c66ca63b645e4448e917b61673b8aeeaf4ad40aaf905543ed9ed",
+    "train_all": "92fc4abd7b7fb1ffbcd65175030a212ac44e22b50a7e656e6257c5495e64b6ef",
+    "test": "5486fb0690ef7e6d535d44929457034b8b3e913501a9d5ea4885faa5eeee26d9"
+  },
+  "config": {
+    "data_root_dir": "/Users/reo/Desktop/5semester/研究/research-hand-sign/data/vla_uhand_jsl",
+    "out_dir": "vla/eval_results_baselines",
+    "seeds": [
+      42,
+      123,
+      456
+    ],
+    "shots": [
+      "1-shot",
+      "3-shot",
+      "5-shot",
+      "all"
+    ],
+    "mlp_epochs": 80,
+    "cnn_epochs": 35,
+    "cnn_img_size": 128,
+    "pretrained_cnn_enabled": false,
+    "vla_overlay_csv": "/Users/reo/Desktop/5semester/研究/research-hand-sign/vla/eval_results/fewshot_vla_results.csv",
+    "device": "mps"
+  },
+  "norm_stats": null
+}

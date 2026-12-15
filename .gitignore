@@ -20,10 +20,21 @@ data/processed/*.csv
 src/learning/weights/*.joblib
 src/learning/weights/*.pt
 vla/weights/
+vla/weights_ablation/
 data/vla_uhand_jsl/
 
-# Root weights and plot results
+# Credentials & local secrets
+.env
+.env.*
+*.key
+*.pem
+*credentials*.json
+*token*.json
+
+# Root weights, archives and plot results
 *.pt
+*.safetensors
+*.zip
 *.png
 *.pdf
 

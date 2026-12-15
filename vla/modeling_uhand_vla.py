@@ -102,7 +102,9 @@ class UHandVLA:
         if self.adapter_dir and os.path.exists(self.adapter_dir):
             from peft import PeftModel
             self.model = PeftModel.from_pretrained(self.model, self.adapter_dir)
-            if not self.norm_stats and os.path.exists(os.path.join(self.adapter_dir, "dataset_statistics.json")):
+            # 学習時の正規化統計を最優先で維持する（再現性要件）
+            adapter_stats = os.path.join(self.adapter_dir, "dataset_statistics.json")
+            if os.path.exists(adapter_stats):
                 self.norm_stats = load_dataset_statistics(self.adapter_dir)
 
         self.model.eval()
@@ -116,7 +118,12 @@ class UHandVLA:
             re_ids = tuple(tok.encode(tok.decode([tid]), add_special_tokens=False))
             if re_ids and re_ids != (tid,):
                 self._nfc_action_map[re_ids] = tid
-        self._action_prefix_ids = tok.encode("動作:", add_special_tokens=False)
+        self._action_prefix_candidates: List[List[int]] = []
+        for p_str in (" 動作:", "動作:", " 動作：", "動作："):
+            p_ids = tok.encode(p_str, add_special_tokens=False)
+            if p_ids and p_ids not in self._action_prefix_candidates:
+                self._action_prefix_candidates.append(p_ids)
+        self._action_prefix_ids = self._action_prefix_candidates[0] if self._action_prefix_candidates else []
 
     def unload(self) -> None:
         """RAM / VRAM 圧迫を防ぐため、モデルを完全にアンロードしてメモリを解放する。"""
@@ -149,12 +156,15 @@ class UHandVLA:
         inputs = self.processor(text=[chat_text], images=[pil_img], padding=True, return_tensors="pt")
         return {k: v.to(self.model.device) for k, v in inputs.items()}
 
-    def _extract_action_ids(self, generated_ids: np.ndarray) -> np.ndarray:
-        """生成されたトークンID列から OpenVLA アクション領域の6トークンを抽出する。
+    def _extract_action_ids_strict(
+        self,
+        generated_ids: np.ndarray,
+        expect_prefix: bool = True,
+    ) -> tuple:
+        """生成トークンID列から6軸アクショントークンを厳密抽出し、無効出力を明示記録する。
 
-        Qwen2.5 系トークナイザでは語彙末尾256個の一部（CJK互換漢字等11個）が
-        decode->encode 時に NFC 正規化で別IDへ変換され、さらに <|im_end|> 等の
-        特殊トークンID (>= base_vocab) が末尾に付くため、それらを正しく除外・復元する。
+        Returns:
+            (padded_ids: np.ndarray[6], strict_ids: list[int] (無効位置は -1), meta: dict)
         """
         assert self.action_tokenizer is not None
         begin_idx = self.action_tokenizer.action_token_begin_idx
@@ -168,37 +178,80 @@ class UHandVLA:
                 break
             clean_seq.append(t)
 
-        # "動作:" マーカーがある場合はその後ろだけ走査（テキスト部との誤一致を防止）
+        # " 動作:" / "動作:" マーカーがある場合はその後ろだけ走査（BPEの空白結合に対応）
+        found_prefix = False
         start_pos = 0
-        pref = getattr(self, "_action_prefix_ids", [])
-        if pref and len(clean_seq) >= len(pref):
-            for idx in range(len(clean_seq) - len(pref) + 1):
-                if clean_seq[idx : idx + len(pref)] == pref:
-                    start_pos = idx + len(pref)
-                    break
+        candidates = list(getattr(self, "_action_prefix_candidates", []))
+        legacy_pref = getattr(self, "_action_prefix_ids", [])
+        if legacy_pref and legacy_pref not in candidates:
+            candidates.append(legacy_pref)
+        for pref in candidates:
+            if pref and len(clean_seq) >= len(pref):
+                for idx in range(len(clean_seq) - len(pref) + 1):
+                    if clean_seq[idx : idx + len(pref)] == pref:
+                        start_pos = idx + len(pref)
+                        found_prefix = True
+                        break
+            if found_prefix:
+                break
 
         nfc_map = getattr(self, "_nfc_action_map", {})
         action_ids: List[int] = []
+        invalid_tokens: List[int] = []
         i = start_pos
         n = len(clean_seq)
+
+        # bidirectional モードで "動作:" 自体が出力されなかった場合でも
+        # 動作領域トークンのみを走査しつつ、prefix欠落を invalid 理由として記録する
         while i < n and len(action_ids) < UHAND_ACTION_DIM:
-            if i + 2 <= n and (clean_seq[i], clean_seq[i + 1]) in nfc_map:
-                action_ids.append(nfc_map[(clean_seq[i], clean_seq[i + 1])])
-                i += 2
-            elif (clean_seq[i],) in nfc_map:
-                action_ids.append(nfc_map[(clean_seq[i],)])
-                i += 1
-            elif begin_idx < clean_seq[i] < base_vocab:
-                action_ids.append(clean_seq[i])
-                i += 1
+            if found_prefix or not expect_prefix:
+                if i + 2 <= n and (clean_seq[i], clean_seq[i + 1]) in nfc_map:
+                    action_ids.append(nfc_map[(clean_seq[i], clean_seq[i + 1])])
+                    i += 2
+                elif (clean_seq[i],) in nfc_map:
+                    action_ids.append(nfc_map[(clean_seq[i],)])
+                    i += 1
+                elif begin_idx < clean_seq[i] < base_vocab:
+                    action_ids.append(clean_seq[i])
+                    i += 1
+                else:
+                    invalid_tokens.append(clean_seq[i])
+                    i += 1
             else:
+                if begin_idx < clean_seq[i] < base_vocab:
+                    action_ids.append(clean_seq[i])
                 i += 1
 
-        if len(action_ids) >= UHAND_ACTION_DIM:
-            return np.asarray(action_ids[:UHAND_ACTION_DIM], dtype=np.int64)
-        # トークン数が足りない場合の安全フォールバック（0-shot 時）
+        n_valid = len(action_ids)
+        reasons: List[str] = []
+        if expect_prefix and not found_prefix:
+            reasons.append("missing_action_prefix")
+        if invalid_tokens:
+            reasons.append("invalid_token")
+        if n_valid < UHAND_ACTION_DIM:
+            reasons.append("short_tokens")
+
+        action_valid = (n_valid == UHAND_ACTION_DIM) and (len(reasons) == 0)
         pad_id = base_vocab - 128
-        return np.asarray(action_ids + [pad_id] * (UHAND_ACTION_DIM - len(action_ids)), dtype=np.int64)
+        padded_ids = np.asarray(
+            action_ids[:UHAND_ACTION_DIM] + [pad_id] * max(0, UHAND_ACTION_DIM - n_valid),
+            dtype=np.int64,
+        )
+        strict_ids = action_ids[:UHAND_ACTION_DIM] + [-1] * max(0, UHAND_ACTION_DIM - n_valid)
+        meta = {
+            "action_valid": action_valid,
+            "n_valid_action_tokens": n_valid,
+            "found_action_prefix": found_prefix,
+            "has_invalid_tokens": bool(invalid_tokens),
+            "invalid_tokens": invalid_tokens,
+            "action_invalid_reasons": reasons,
+        }
+        return padded_ids, strict_ids, meta
+
+    def _extract_action_ids(self, generated_ids: np.ndarray) -> np.ndarray:
+        """後方互換ラッパー: 復号用の6トークン配列を返す。"""
+        padded_ids, _, _ = self._extract_action_ids_strict(generated_ids, expect_prefix=False)
+        return padded_ids
 
     @torch.inference_mode()
     def predict_action(
@@ -228,7 +281,9 @@ class UHandVLA:
             do_sample=do_sample,
         )
         gen_ids = out_ids[0, prompt_len:].detach().cpu().numpy()
-        action_token_ids = self._extract_action_ids(gen_ids)
+        action_token_ids, _, _ = self._extract_action_ids_strict(
+            gen_ids, expect_prefix=(mode == "bidirectional")
+        )
         norm_action = self.action_tokenizer.decode_token_ids_to_actions(action_token_ids)
 
         if unnorm_key in self.norm_stats:
@@ -248,7 +303,9 @@ class UHandVLA:
         instruction: str = "この日本手話（指文字）を認識し、uHandで同じ指文字を再現してください。",
         unnorm_key: str = DEFAULT_UNNORM_KEY,
     ) -> Dict[str, Any]:
-        """[本研究拡張] 1つの VLA モデルから『手話の読み(言語)』と『uHand 6軸動作(行動)』を同時出力する。"""
+        """[本研究拡張] 1つの VLA モデルから『手話の読み(言語)』と『uHand 6軸動作(行動)』を自由生成で同時出力する。"""
+        from prismatic.vla.eval_metrics import KANA_46_SET
+
         self.load()
         assert self.action_tokenizer is not None
 
@@ -262,8 +319,11 @@ class UHandVLA:
 
         m = re.search(r"手話[:：]\s*([ぁ-ん])", decoded)
         pred_kana = m.group(1) if m else ""
+        kana_valid = bool(pred_kana in KANA_46_SET)
 
-        action_token_ids = self._extract_action_ids(gen_ids)
+        action_token_ids, strict_token_ids, act_meta = self._extract_action_ids_strict(
+            gen_ids, expect_prefix=True
+        )
         norm_action = self.action_tokenizer.decode_token_ids_to_actions(action_token_ids)
         if unnorm_key in self.norm_stats:
             raw_action = unnormalize_action(norm_action, self.norm_stats, unnorm_key=unnorm_key)
@@ -271,12 +331,73 @@ class UHandVLA:
             from prismatic.vla.materialization import UHAND_PHYSICAL_MAX, UHAND_PHYSICAL_MIN
             raw_action = 0.5 * (norm_action + 1.0) * (UHAND_PHYSICAL_MAX - UHAND_PHYSICAL_MIN) + UHAND_PHYSICAL_MIN
 
+        reasons = list(act_meta["action_invalid_reasons"])
+        if not kana_valid:
+            reasons.append("invalid_kana")
+        action_valid = bool(act_meta["action_valid"])
+        is_valid = bool(action_valid and kana_valid)
+
         bends = [int(round(x)) for x in raw_action[:5]]
         wrist = int(round(raw_action[5]))
         return {
             "pred_kana": pred_kana,
+            "kana_valid": kana_valid,
+            "action_valid": action_valid,
+            "is_valid": is_valid,
+            "n_valid_action_tokens": int(act_meta["n_valid_action_tokens"]),
+            "invalid_reason": ",".join(reasons),
             "raw_text": decoded,
             "action": [float(x) for x in raw_action],
             "uhand_csv": f"{bends[0]},{bends[1]},{bends[2]},{bends[3]},{bends[4]},{wrist}",
             "action_token_ids": action_token_ids.tolist(),
+            "strict_action_token_ids": strict_token_ids,
+            "raw_generated_ids": [int(t) for t in gen_ids.tolist()],
+        }
+
+    @torch.inference_mode()
+    def predict_sign_kana_only(
+        self,
+        image: Union[Image.Image, str],
+        instruction: str = (
+            "この画像は日本手話の指文字（清音46文字のひらがな）を表した骨格図です。"
+            "対応するひらがな1文字だけを答えてください。説明や記号は不要です。"
+        ),
+    ) -> Dict[str, Any]:
+        """0-shot VLM の純粋な『文字認識能力』を動作トークン出力から切り離して評価するメソッド。"""
+        from prismatic.vla.eval_metrics import KANA_46_SET
+
+        self.load()
+        inputs = self._prepare_inputs(image, instruction)
+        prompt_len = int(inputs["input_ids"].shape[1])
+
+        out_ids = self.model.generate(**inputs, max_new_tokens=16, do_sample=False)
+        gen_ids = out_ids[0, prompt_len:].detach().cpu().numpy()
+        decoded = self.processor.tokenizer.decode(gen_ids, skip_special_tokens=True).strip()
+
+        # 回答中から最初に現れる有効な清音46文字ひらがなを抽出（"手話:あ" や "「あ」" にも対応）
+        pred_kana = ""
+        m = re.search(r"手話[:：]\s*([ぁ-ん])", decoded)
+        if m and m.group(1) in KANA_46_SET:
+            pred_kana = m.group(1)
+        else:
+            for ch in decoded:
+                if ch in KANA_46_SET:
+                    pred_kana = ch
+                    break
+
+        kana_valid = bool(pred_kana in KANA_46_SET)
+        reasons = ["kana_only_mode"]
+        if not kana_valid:
+            reasons.append("invalid_kana")
+        return {
+            "pred_kana": pred_kana,
+            "kana_valid": kana_valid,
+            "action_valid": False,
+            "is_valid": False,
+            "n_valid_action_tokens": 0,
+            "invalid_reason": ",".join(reasons),
+            "raw_text": decoded,
+            "action": [float("nan")] * UHAND_ACTION_DIM,
+            "strict_action_token_ids": [-1] * UHAND_ACTION_DIM,
+            "raw_generated_ids": [int(t) for t in gen_ids.tolist()],
         }
