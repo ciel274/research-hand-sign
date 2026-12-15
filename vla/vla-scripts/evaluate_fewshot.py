@@ -131,6 +131,86 @@ def plot_fewshot_results(results: List[Dict[str, Any]], out_png: str) -> None:
     plt.close(fig)
 
 
+def plot_training_curves(adapter_jobs: List[Tuple[str, Optional[str]]], out_png: str) -> bool:
+    """各ショットの train_summary.json からステップ推移（Loss / Action精度 / 指誤差）を折れ線グラフ化する。"""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    series: List[Tuple[str, List[Dict[str, Any]]]] = []
+    for lbl, path in adapter_jobs:
+        if not path:
+            continue
+        summary_path = os.path.join(path, "train_summary.json")
+        if not os.path.exists(summary_path):
+            continue
+        try:
+            with open(summary_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            hist = data.get("history") or []
+            if hist:
+                series.append((lbl, hist))
+        except Exception:
+            continue
+
+    if not series:
+        return False
+
+    def smooth(vals: List[float], win: int = 3) -> np.ndarray:
+        arr = np.asarray(vals, dtype=np.float32)
+        if len(arr) < win:
+            return arr
+        out = np.empty_like(arr)
+        for i in range(len(arr)):
+            lo = max(0, i - win + 1)
+            out[i] = float(np.mean(arr[lo : i + 1]))
+        return out
+
+    colors = ["#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#ef4444"]
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), dpi=180)
+    ax_loss, ax_acc, ax_mae = axes
+
+    for idx, (lbl, hist) in enumerate(series):
+        col = colors[idx % len(colors)]
+        steps = [int(h["step"]) for h in hist]
+        losses = [float(h["loss"]) for h in hist]
+        accs = [float(h["action_accuracy"]) * 100.0 for h in hist]
+        maes = [float(h["uhand_mae_pct"]) for h in hist]
+
+        ax_loss.plot(steps, losses, color=col, alpha=0.22, linewidth=1.0)
+        ax_loss.plot(steps, smooth(losses), color=col, linewidth=2.2, label=lbl)
+
+        ax_acc.plot(steps, accs, color=col, alpha=0.22, linewidth=1.0)
+        ax_acc.plot(steps, smooth(accs), color=col, linewidth=2.2, label=lbl)
+
+        ax_mae.plot(steps, maes, color=col, alpha=0.22, linewidth=1.0)
+        ax_mae.plot(steps, smooth(maes), color=col, linewidth=2.2, label=lbl)
+
+    ax_loss.set_title("Training Loss vs. Step")
+    ax_loss.set_xlabel("Step")
+    ax_loss.set_ylabel("Loss  [Lower is Better]")
+    ax_loss.grid(True, linestyle="--", alpha=0.35)
+    ax_loss.legend(frameon=True, fontsize=8.5)
+
+    ax_acc.set_title("Action Token Accuracy vs. Step")
+    ax_acc.set_xlabel("Step")
+    ax_acc.set_ylabel("Accuracy (%)  [Higher is Better]")
+    ax_acc.set_ylim(0, 105)
+    ax_acc.grid(True, linestyle="--", alpha=0.35)
+    ax_acc.legend(frameon=True, fontsize=8.5)
+
+    ax_mae.set_title("uHand Finger Error vs. Step")
+    ax_mae.set_xlabel("Step")
+    ax_mae.set_ylabel("Finger Bend MAE (%)  [Lower is Better]")
+    ax_mae.grid(True, linestyle="--", alpha=0.35)
+    ax_mae.legend(frameon=True, fontsize=8.5)
+
+    plt.tight_layout()
+    plt.savefig(out_png)
+    plt.close(fig)
+    return True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="0-shot vs Few-shot LoRA VLA 比較評価")
     parser.add_argument("--vla_path", default=DEFAULT_BASE_VLM)
@@ -140,6 +220,7 @@ def main() -> None:
     parser.add_argument("--adapters", nargs="*", default=[], help="形式: ラベル:アダプタパス (例: 1shot:vla/weights/xxx)")
     parser.add_argument("--max_samples", type=int, default=0, help="0ならテスト全件評価")
     parser.add_argument("--no_quantization", action="store_true")
+    parser.add_argument("--plot_only", action="store_true", help="推論をスキップしてステップ推移グラフのみ生成")
     args = parser.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
@@ -155,6 +236,12 @@ def main() -> None:
 
     if not jobs:
         print("評価対象を指定してください (--eval_zero_shot や --adapters 1shot:path ...)")
+        return
+
+    curves_png_path = os.path.join(args.out_dir, "training_curves.png")
+    if args.plot_only:
+        ok = plot_training_curves(jobs, curves_png_path)
+        print(f"Curves: {curves_png_path}" if ok else "train_summary.json が見つかりませんでした")
         return
 
     results: List[Dict[str, Any]] = []
@@ -177,11 +264,14 @@ def main() -> None:
         json.dump(results, f, ensure_ascii=False, indent=2)
     pd.DataFrame([{k: v for k, v in r.items() if k != "per_char_accuracy"} for r in results]).to_csv(csv_path, index=False)
     plot_fewshot_results(results, png_path)
+    curves_ok = plot_training_curves(jobs, curves_png_path)
 
     print("\n=== Few-shot VLA 評価完了 ===")
-    print(f"  JSON : {json_path}")
-    print(f"  CSV  : {csv_path}")
-    print(f"  Chart: {png_path}")
+    print(f"  JSON  : {json_path}")
+    print(f"  CSV   : {csv_path}")
+    print(f"  Chart : {png_path}")
+    if curves_ok:
+        print(f"  Curves: {curves_png_path}")
 
 
 if __name__ == "__main__":
