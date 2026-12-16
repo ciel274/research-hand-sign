@@ -52,20 +52,41 @@ AXIS_LABELS_JA: Tuple[str, ...] = (
 
 
 def configure_japanese_font() -> Optional[str]:
-    """利用可能な日本語フォントを設定し、文字化けを防ぐ。"""
+    """利用可能な日本語フォントを設定し、macOS / Linux (Colab) の両方で文字化けを防ぐ。"""
     cands = [
         "Hiragino Sans",
         "Hiragino Kaku Gothic ProN",
         "YuGothic",
-        "Noto Sans CJK JP",
+        "IPAGothic",
         "IPAexGothic",
+        "Noto Sans CJK JP",
+        "Noto Sans JP",
         "TakaoGothic",
         "AppleGothic",
     ]
     avail = {f.name for f in font_manager.fontManager.ttflist}
     chosen = next((c for c in cands if c in avail), None)
+
+    # Linux / Colab で後から導入されたフォントファイルを直接登録する
+    if not chosen:
+        linux_font_paths = [
+            "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf",
+            "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
+            "/usr/share/fonts/opentype/ipaexfont-gothic/ipaexg.ttf",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+        ]
+        for fp in linux_font_paths:
+            if os.path.exists(fp):
+                try:
+                    font_manager.fontManager.addfont(fp)
+                    chosen = font_manager.FontProperties(fname=fp).get_name()
+                    break
+                except Exception:
+                    continue
+
     if chosen:
-        plt.rcParams["font.family"] = chosen
+        plt.rcParams["font.family"] = [chosen, "DejaVu Sans"]
     plt.rcParams["axes.unicode_minus"] = False
     return chosen
 
