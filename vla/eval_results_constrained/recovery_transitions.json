@@ -1,0 +1,58 @@
+[
+  {
+    "total_samples": 138,
+    "free_invalid_action_count": 47,
+    "recovered_to_valid_action": 47,
+    "recovered_to_tol5_all6": 3,
+    "recovered_to_tol10_all6": 3,
+    "recovered_to_tol15_all6": 4,
+    "recovered_to_exact_match_6axis": 0,
+    "recovered_to_joint_success_tol10": 3,
+    "recovered_tol10_rate_among_invalid_pct": 6.38,
+    "kana_changed_count": 0,
+    "free_valid_tol10_regressed_count": 0,
+    "condition": "1-shot"
+  },
+  {
+    "total_samples": 138,
+    "free_invalid_action_count": 40,
+    "recovered_to_valid_action": 40,
+    "recovered_to_tol5_all6": 7,
+    "recovered_to_tol10_all6": 11,
+    "recovered_to_tol15_all6": 15,
+    "recovered_to_exact_match_6axis": 0,
+    "recovered_to_joint_success_tol10": 10,
+    "recovered_tol10_rate_among_invalid_pct": 27.5,
+    "kana_changed_count": 0,
+    "free_valid_tol10_regressed_count": 0,
+    "condition": "3-shot"
+  },
+  {
+    "total_samples": 138,
+    "free_invalid_action_count": 34,
+    "recovered_to_valid_action": 34,
+    "recovered_to_tol5_all6": 7,
+    "recovered_to_tol10_all6": 10,
+    "recovered_to_tol15_all6": 11,
+    "recovered_to_exact_match_6axis": 0,
+    "recovered_to_joint_success_tol10": 7,
+    "recovered_tol10_rate_among_invalid_pct": 29.41,
+    "kana_changed_count": 0,
+    "free_valid_tol10_regressed_count": 0,
+    "condition": "5-shot"
+  },
+  {
+    "total_samples": 138,
+    "free_invalid_action_count": 3,
+    "recovered_to_valid_action": 3,
+    "recovered_to_tol5_all6": 0,
+    "recovered_to_tol10_all6": 0,
+    "recovered_to_tol15_all6": 2,
+    "recovered_to_exact_match_6axis": 0,
+    "recovered_to_joint_success_tol10": 0,
+    "recovered_tol10_rate_among_invalid_pct": 0.0,
+    "kana_changed_count": 0,
+    "free_valid_tol10_regressed_count": 0,
+    "condition": "all"
+  }
+]

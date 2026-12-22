@@ -273,6 +273,50 @@ class TestEvaluationMetrics(unittest.TestCase):
         self.assertEqual(len(rates), 5)
         self.assertTrue(all(0.0 <= r <= 100.0 for r in rates))
 
+    def test_stats_analysis_mcnemar_bootstrap_rmse_and_prf(self) -> None:
+        from prismatic.vla.stats_analysis import (
+            compute_action_rmse,
+            compute_macro_precision_recall_f1,
+            mcnemar_test,
+            paired_bootstrap_ci,
+        )
+
+        # McNemar: 10件改善 / 0件悪化 -> p < 0.01
+        a = [False] * 10 + [True] * 10
+        b = [True] * 10 + [True] * 10
+        mc = mcnemar_test(a, b)
+        self.assertEqual(mc["improved_a_ng_b_ok"], 10)
+        self.assertEqual(mc["regressed_a_ok_b_ng"], 0)
+        self.assertTrue(mc["significant_005"])
+
+        # Paired bootstrap CI excludes 0 for clear shift
+        bs = paired_bootstrap_ci([20.0] * 20, [10.0] * 20, n_bootstrap=500, seed=42)
+        self.assertAlmostEqual(bs["mean_diff_b_minus_a"], -10.0, places=2)
+        self.assertTrue(bs["excludes_zero"])
+
+        # RMSE
+        rmse = compute_action_rmse([
+            {"true_action": [0, 0, 0, 0, 0, 90], "pred_action": [3, 4, 0, 0, 0, 95]}
+        ])
+        self.assertAlmostEqual(rmse["finger_rmse_pct"], float((25 / 5) ** 0.5), places=3)
+        self.assertAlmostEqual(rmse["wrist_rmse_deg"], 5.0, places=3)
+
+        # Macro P/R/F1
+        prf = compute_macro_precision_recall_f1(["あ", "い"], ["あ", "あ"], ("あ", "い"))
+        self.assertAlmostEqual(prf["macro_precision_pct"], 25.0, places=2)
+        self.assertAlmostEqual(prf["macro_recall_pct"], 50.0, places=2)
+
+    def test_numeric_vla_leakage_guard(self) -> None:
+        sys.path.insert(0, os.path.join(VLA_DIR, "vla-scripts"))
+        from experiment_numeric_vla import assert_no_label_or_action_leakage
+
+        rec = {"kana": "あ", "action": [10, 100, 100, 100, 100, 90]}
+        assert_no_label_or_action_leakage("3D骨格数値: 屈曲率(%)=[12,95,98,99,97]", rec)
+        with self.assertRaises(ValueError):
+            assert_no_label_or_action_leakage("手話:あ を出力", rec)
+        with self.assertRaises(ValueError):
+            assert_no_label_or_action_leakage("action=10,100,100,100,100,90", rec)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

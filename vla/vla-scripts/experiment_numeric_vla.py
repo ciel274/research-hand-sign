@@ -75,6 +75,11 @@ from prismatic.vla.materialization import (
     save_dataset_statistics,
     unnormalize_action,
 )
+from prismatic.vla.stats_analysis import (
+    compare_paired_sample_records,
+    compute_action_rmse,
+    compute_macro_precision_recall_f1,
+)
 
 # `finetune.py` と完全同一の LoRA 適用範囲を 3条件すべてで統制する
 UNIFIED_LORA_TARGET_MODULES: List[str] = [
@@ -95,7 +100,14 @@ def compute_unified_flexion_rates_pct(hand_coords_21x3: np.ndarray) -> List[floa
 
 
 def extract_numeric_skeleton_text(csv_path: str) -> str:
-    """MediaPipe 3D骨格CSVから、VLA入力用のコンパクトな数値骨格テキストを生成する。"""
+    """MediaPipe 3D骨格CSVから、VLA入力用のコンパクトな数値骨格テキストを生成する。
+
+    特徴量仕様（正解の文字ラベル・ロボット制御値は一切含まない）:
+      - 中央5フレーム平均の5本指屈曲率 (%) [clip(angle_deg / 120 * 100, 0, 100), 整数丸め]
+      - 始点→終点の手首移動から算出した幾何手首角 (deg, 整数丸め)
+      - 中央フレームの5本指先端 (4,8,12,16,20) の正規化3D座標 (手首原点・中指MCP距離=1.0, 小数2桁)
+      - 始点→終点の人差し指先端 (8) の2D移動ベクトル＋ノルム (小数2桁)
+    """
     resolved = csv_path if os.path.isabs(csv_path) else os.path.join(BASE_DIR, csv_path)
     seq = load_active_hand_sequence(resolved)
     if len(seq) == 0:
@@ -150,6 +162,21 @@ def build_ablation_prompt(instruction: str, input_mode: str, numeric_text: str) 
     raise ValueError(f"Unknown input_mode: {input_mode}")
 
 
+def assert_no_label_or_action_leakage(prompt_text: str, rec: Dict[str, Any]) -> None:
+    """入力プロンプトに正解文字ラベルや正解ロボット制御値（動作リスト）が混入していないことを検証する。"""
+    gt_kana = str(rec.get("kana", ""))
+    gt_act = rec.get("action", [])
+    forbidden_patterns = [
+        f"手話:{gt_kana}",
+        f"手話：{gt_kana}",
+    ]
+    for pat in forbidden_patterns:
+        if gt_kana and pat in prompt_text:
+            raise ValueError(f"Data leakage detected: ground-truth kana pattern '{pat}' found in prompt!")
+    if len(gt_act) == 6:
+        exact_csv = ",".join(str(int(round(float(x)))) for x in gt_act)
+        if exact_csv in prompt_text:
+            raise ValueError(f"Data leakage detected: ground-truth action '{exact_csv}' found in prompt!")
 def _load_jsonl(path: str) -> List[Dict[str, Any]]:
     rows: List[Dict[str, Any]] = []
     with open(path, "r", encoding="utf-8") as f:
@@ -281,7 +308,15 @@ def run_ablation(args: argparse.Namespace) -> None:
     os.makedirs(args.out_dir, exist_ok=True)
 
     base_slug = f"{args.input_mode}_{shot_tag}_r{args.lora_rank}_st{args.max_steps}_s{args.seed}"
-    run_slug, adapter_out = _resolve_unique_run_dir(args.weights_dir, base_slug, allow_overwrite=args.overwrite)
+    done_marker = os.path.join(args.out_dir, base_slug, "COMPLETED.json")
+    if args.resume and os.path.exists(done_marker) and not args.overwrite:
+        print(f"[SKIP (--resume)] 既に完了済みです: {done_marker}")
+        return
+    run_slug, adapter_out = (
+        (base_slug, os.path.join(args.weights_dir, base_slug))
+        if (args.resume or args.overwrite)
+        else _resolve_unique_run_dir(args.weights_dir, base_slug, allow_overwrite=False)
+    )
     run_out_dir = os.path.join(args.out_dir, run_slug)
     os.makedirs(adapter_out, exist_ok=True)
     os.makedirs(run_out_dir, exist_ok=True)
@@ -329,6 +364,8 @@ def run_ablation(args: argparse.Namespace) -> None:
     )
     model = get_peft_model(model, lora_cfg)
     model.print_trainable_parameters()
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total_params = sum(p.numel() for p in model.parameters())
 
     num_cache: Dict[str, str] = {}
     if include_numeric:
@@ -337,13 +374,24 @@ def run_ablation(args: argparse.Namespace) -> None:
             if src not in num_cache:
                 num_cache[src] = extract_numeric_skeleton_text(src)
 
+    # データリーク検証（全学習サンプル・テストサンプルの先頭）
+    for rec in train_rows[: min(10, len(train_rows))] + test_rows[: min(10, len(test_rows))]:
+        ntext = num_cache.get(rec["source_csv"], "") if include_numeric else ""
+        p_check = build_ablation_prompt(rec["instruction"], args.input_mode, ntext)
+        assert_no_label_or_action_leakage(p_check, rec)
+
     eos_id = tokenizer.eos_token_id
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.learning_rate, weight_decay=0.01)
     sched = get_cosine_schedule_with_warmup(opt, num_warmup_steps=max(5, args.max_steps // 10), num_training_steps=args.max_steps)
 
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+
     model.train()
     opt.zero_grad()
     t_start = time.perf_counter()
+    loss_history: List[Dict[str, Any]] = []
+    train_input_tokens: List[int] = []
     for step in range(1, args.max_steps + 1):
         step_loss = 0.0
         for _ in range(args.grad_accumulation_steps):
@@ -359,7 +407,9 @@ def run_ablation(args: argparse.Namespace) -> None:
             ans_ids = prefix_ids + act_ids + ([eos_id] if eos_id is not None else [])
 
             inp_ids = base_inputs["input_ids"]
-            prompt_len = inp_ids.shape[1]
+            prompt_len = int(inp_ids.shape[1])
+            if len(train_input_tokens) < 200:
+                train_input_tokens.append(prompt_len)
             ans_t = torch.tensor([ans_ids], dtype=inp_ids.dtype, device=device)
             full_ids = torch.cat([inp_ids, ans_t], dim=1)
             full_mask = torch.ones_like(full_ids)
@@ -377,8 +427,16 @@ def run_ablation(args: argparse.Namespace) -> None:
         sched.step()
         opt.zero_grad()
 
+        loss_history.append({"step": step, "loss": round(step_loss, 5), "elapsed_sec": round(time.perf_counter() - t_start, 2)})
         if step % 20 == 0 or step == args.max_steps:
             print(f"[{run_slug}] Step {step:3d}/{args.max_steps} | loss={step_loss:.4f} | {time.perf_counter() - t_start:.1f}s")
+
+    train_time_sec = round(time.perf_counter() - t_start, 2)
+    peak_vram_mb = round(torch.cuda.max_memory_allocated() / (1024 ** 2), 1) if torch.cuda.is_available() else 0.0
+    avg_input_tokens = round(float(np.mean(train_input_tokens)), 1) if train_input_tokens else 0.0
+
+    with open(os.path.join(run_out_dir, "loss_history.json"), "w", encoding="utf-8") as f:
+        json.dump(loss_history, f, ensure_ascii=False, indent=2)
 
     model.save_pretrained(adapter_out)
     save_dataset_statistics(norm_stats, adapter_out)
@@ -390,6 +448,7 @@ def run_ablation(args: argparse.Namespace) -> None:
     decode_modes = [("free", False), ("constrained", True)] if args.eval_both_decoders else [("free", False)]
 
     summary_rows: List[Dict[str, Any]] = []
+    samples_by_decoder: Dict[str, List[Dict[str, Any]]] = {}
     with torch.inference_mode():
         for dec_name, is_cons in decode_modes:
             sample_records: List[Dict[str, Any]] = []
@@ -451,6 +510,13 @@ def run_ablation(args: argparse.Namespace) -> None:
                 })
 
             ev = evaluate_sample_records(sample_records)
+            samples_by_decoder[dec_name] = ev["samples"]
+            prf = compute_macro_precision_recall_f1(
+                [r["kana"] for r in ev["samples"]],
+                [r["pred_kana_norm"] for r in ev["samples"]],
+                sorted({r["kana"] for r in ev["samples"]}),
+            )
+            rmse_d = compute_action_rmse(ev["samples"])
             save_sample_predictions(
                 ev["samples"],
                 os.path.join(run_out_dir, f"samples_{dec_name}.csv"),
@@ -490,6 +556,15 @@ def run_ablation(args: argparse.Namespace) -> None:
                         "max_steps": args.max_steps,
                         "lora_rank": args.lora_rank,
                         "lora_target_modules": ",".join(UNIFIED_LORA_TARGET_MODULES),
+                        "trainable_params": trainable_params,
+                        "total_params": total_params,
+                        "train_time_sec": train_time_sec,
+                        "peak_vram_mb": peak_vram_mb,
+                        "avg_input_tokens": avg_input_tokens,
+                        "macro_precision_pct": prf["macro_precision_pct"],
+                        "macro_recall_pct": prf["macro_recall_pct"],
+                        "finger_rmse_pct": rmse_d["finger_rmse_pct"],
+                        "wrist_rmse_deg": rmse_d["wrist_rmse_deg"],
                         "adapter_dir": adapter_out,
                         "latency_scope": "preprocess + model.generate() + decode (per sample, excludes model load)",
                     },
@@ -511,14 +586,42 @@ def run_ablation(args: argparse.Namespace) -> None:
         df_new = pd.concat([df_old, df_new], ignore_index=True)
     df_new.to_csv(summary_csv, index=False, encoding="utf-8-sig")
 
+    # 同一モデルにおける Free vs Constrained 対応統計検定
+    if "free" in samples_by_decoder and "constrained" in samples_by_decoder:
+        paired = compare_paired_sample_records(
+            samples_by_decoder["free"],
+            samples_by_decoder["constrained"],
+            label_a=f"{run_slug}_free",
+            label_b=f"{run_slug}_constrained",
+        )
+        with open(os.path.join(run_out_dir, "paired_stats_free_vs_constrained.json"), "w", encoding="utf-8") as f:
+            json.dump(paired, f, ensure_ascii=False, indent=2)
+
     meta = collect_reproducibility_metadata(
         base_dir=BASE_DIR,
         script_name="vla/vla-scripts/experiment_numeric_vla.py",
-        config={**vars(args), "run_slug": run_slug, "lora_target_modules": UNIFIED_LORA_TARGET_MODULES},
+        config={
+            **vars(args),
+            "run_slug": run_slug,
+            "lora_target_modules": UNIFIED_LORA_TARGET_MODULES,
+            "trainable_params": trainable_params,
+            "total_params": total_params,
+            "train_time_sec": train_time_sec,
+            "peak_vram_mb": peak_vram_mb,
+            "avg_input_tokens": avg_input_tokens,
+        },
+        dataset_files={
+            "train_jsonl": os.path.join(args.data_root_dir, jsonl_name),
+            "test_jsonl": os.path.join(args.data_root_dir, "test.jsonl"),
+            "dataset_statistics": os.path.join(args.data_root_dir, "dataset_statistics.json"),
+        },
         norm_stats=norm_stats,
     )
     with open(os.path.join(run_out_dir, "run_metadata.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
+
+    with open(os.path.join(run_out_dir, "COMPLETED.json"), "w", encoding="utf-8") as f:
+        json.dump({"run_slug": run_slug, "finished_utc": datetime.now(timezone.utc).isoformat()}, f, indent=2)
 
     del model
     gc.collect()
@@ -537,6 +640,7 @@ def main() -> None:
     parser.add_argument("--learning_rate", type=float, default=2e-4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--eval_both_decoders", action="store_true", help="Free と Constrained の両方で評価する")
+    parser.add_argument("--resume", action="store_true", help="COMPLETED.json が存在する完了済み条件をスキップして再開する")
     parser.add_argument("--overwrite", action="store_true", help="既存ディレクトリがある場合でも上書きする")
     parser.add_argument("--max_test_samples", type=int, default=0)
     parser.add_argument("--no_quantization", action="store_true")
