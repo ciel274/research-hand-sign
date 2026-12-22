@@ -1,0 +1,156 @@
+{
+  "timestamp_utc": "2026-12-16T01:39:50.214537+00:00",
+  "script": "vla/vla-scripts/evaluate_fewshot.py",
+  "git_commit": "d9b4a824a501182bf0d359e627b0cf50726b6932",
+  "git_branch": "main",
+  "git_dirty": true,
+  "python_version": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "library_versions": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "transformers": "5.24.1",
+    "peft": "0.22.0",
+    "bitsandbytes": "0.51.0",
+    "sklearn": "1.6.1",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "PIL": "13.0.0"
+  },
+  "dataset_sha256": {
+    "test_jsonl": "5486fb0690ef7e6d535d44929457034b8b3e913501a9d5ea4885faa5eeee26d9",
+    "dataset_statistics": "ea9ae1dded1daa19f5ac9892eb32d5a4d1d3e19af98c05358918288be5114140"
+  },
+  "config": {
+    "vla_path": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "data_root_dir": "/content/research-hand-sign/data/vla_uhand_jsl",
+    "out_dir": "vla/eval_results_phase1",
+    "jobs": [
+      [
+        "0-shot (VLM文字専用)",
+        "(zero-shot)",
+        "kana_only"
+      ],
+      [
+        "0-shot (VLA統一)",
+        "(zero-shot)",
+        "sign_and_action"
+      ],
+      [
+        "1-shot",
+        "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+1shot+r16",
+        "sign_and_action"
+      ],
+      [
+        "3-shot",
+        "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+3shot+r16",
+        "sign_and_action"
+      ],
+      [
+        "5-shot",
+        "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+5shot+r16",
+        "sign_and_action"
+      ],
+      [
+        "all",
+        "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+all+r16",
+        "sign_and_action"
+      ]
+    ],
+    "max_samples": 0,
+    "use_quantization": true,
+    "generation_kwargs": {
+      "max_new_tokens": 24,
+      "do_sample": false
+    },
+    "evaluation_protocol": "free_generation (no teacher forcing; 0-shot separated into kana_only vs sign_and_action)"
+  },
+  "norm_stats": {
+    "uhand_jsl": {
+      "action": {
+        "mean": [
+          23.847530364990234,
+          33.0968017578125,
+          49.412574768066406,
+          71.46797943115234,
+          66.754638671875,
+          90.4770736694336
+        ],
+        "std": [
+          13.665353775024414,
+          40.464900970458984,
+          43.83563995361328,
+          40.79954528808594,
+          40.443702697753906,
+          3.6288506984710693
+        ],
+        "min": [
+          4.0,
+          1.0,
+          1.7999999523162842,
+          1.600000023841858,
+          0.800000011920929,
+          68.0999984741211
+        ],
+        "max": [
+          66.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          117.4000015258789
+        ],
+        "q01": [
+          5.121999740600586,
+          1.5110000371932983,
+          2.299999952316284,
+          1.899999976158142,
+          1.0,
+          77.61100006103516
+        ],
+        "q99": [
+          59.766998291015625,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          106.70100402832031
+        ],
+        "physical_min": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          20.0
+        ],
+        "physical_max": [
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          100.0,
+          160.0
+        ],
+        "mask": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "names": [
+          "thumb",
+          "index",
+          "middle",
+          "ring",
+          "pinky",
+          "wrist"
+        ]
+      },
+      "num_transitions": 1012,
+      "num_trajectories": 1012
+    }
+  }
+}

@@ -239,20 +239,26 @@ def evaluate_sample_records(
             abs_err = np.abs(pr_act - gt_act)  # [5 fingers in %pt, wrist in deg]
             finger_mae: Optional[float] = float(np.mean(abs_err[:5]))
             wrist_mae: Optional[float] = float(abs_err[5])
+            tol5_finger_raw = bool(np.all(abs_err[:5] <= 5.0))
             tol10_finger_raw = bool(np.all(abs_err[:5] <= 10.0))
             tol15_finger_raw = bool(np.all(abs_err[:5] <= 15.0))
+            tol5_wrist_raw = bool(abs_err[5] <= 5.0)
             tol10_wrist_raw = bool(abs_err[5] <= 10.0)
             tol15_wrist_raw = bool(abs_err[5] <= 15.0)
+            tol5_all6_raw = tol5_finger_raw and tol5_wrist_raw
             tol10_all6_raw = tol10_finger_raw and tol10_wrist_raw
             tol15_all6_raw = tol15_finger_raw and tol15_wrist_raw
         else:
             abs_err = None
             finger_mae = None
             wrist_mae = None
+            tol5_finger_raw = False
             tol10_finger_raw = False
             tol15_finger_raw = False
+            tol5_wrist_raw = False
             tol10_wrist_raw = False
             tol15_wrist_raw = False
+            tol5_all6_raw = False
             tol10_all6_raw = False
             tol15_all6_raw = False
 
@@ -293,16 +299,25 @@ def evaluate_sample_records(
             "action_token_acc": (round(100.0 * token_acc, 2) if token_acc is not None else None),
             "exact_match_6axis": exact_match_6axis,
             "exact_match_6axis_raw": exact_match_6axis_raw,
+            "tol5_finger": bool(action_valid and tol5_finger_raw),
             "tol10_finger": bool(action_valid and tol10_finger_raw),
             "tol15_finger": bool(action_valid and tol15_finger_raw),
+            "tol5_wrist": bool(action_valid and tol5_wrist_raw),
             "tol10_wrist": bool(action_valid and tol10_wrist_raw),
             "tol15_wrist": bool(action_valid and tol15_wrist_raw),
+            "tol5_all6": bool(action_valid and tol5_all6_raw),
             "tol10_all6": bool(action_valid and tol10_all6_raw),
             "tol15_all6": bool(action_valid and tol15_all6_raw),
+            "joint_success_tol5": bool((pred_k == gt_k) and action_valid and tol5_all6_raw),
+            "joint_success_tol10": bool((pred_k == gt_k) and action_valid and tol10_all6_raw),
+            "joint_success_tol15": bool((pred_k == gt_k) and action_valid and tol15_all6_raw),
+            "tol5_finger_raw": tol5_finger_raw,
             "tol10_finger_raw": tol10_finger_raw,
             "tol15_finger_raw": tol15_finger_raw,
+            "tol5_wrist_raw": tol5_wrist_raw,
             "tol10_wrist_raw": tol10_wrist_raw,
             "tol15_wrist_raw": tol15_wrist_raw,
+            "tol5_all6_raw": tol5_all6_raw,
             "tol10_all6_raw": tol10_all6_raw,
             "tol15_all6_raw": tol15_all6_raw,
         })
@@ -342,12 +357,18 @@ def evaluate_sample_records(
             "macro_f1_pct": compute_macro_f1(y_true_all, y_pred_all, sub_classes),
             "action_token_accuracy_pct": mean_std_ci95(tok_accs_all) if tok_accs_all else None,
             "exact_match_6axis": proportion_ci95_pct(sum(1 for r in sub if r["exact_match_6axis"]), n),
+            "tol5_finger": proportion_ci95_pct(sum(1 for r in sub if r["tol5_finger"]), n),
             "tol10_finger": proportion_ci95_pct(sum(1 for r in sub if r["tol10_finger"]), n),
             "tol15_finger": proportion_ci95_pct(sum(1 for r in sub if r["tol15_finger"]), n),
+            "tol5_wrist": proportion_ci95_pct(sum(1 for r in sub if r["tol5_wrist"]), n),
             "tol10_wrist": proportion_ci95_pct(sum(1 for r in sub if r["tol10_wrist"]), n),
             "tol15_wrist": proportion_ci95_pct(sum(1 for r in sub if r["tol15_wrist"]), n),
+            "tol5_all6": proportion_ci95_pct(sum(1 for r in sub if r["tol5_all6"]), n),
             "tol10_all6": proportion_ci95_pct(sum(1 for r in sub if r["tol10_all6"]), n),
             "tol15_all6": proportion_ci95_pct(sum(1 for r in sub if r["tol15_all6"]), n),
+            "joint_success_tol5": proportion_ci95_pct(sum(1 for r in sub if r["joint_success_tol5"]), n),
+            "joint_success_tol10": proportion_ci95_pct(sum(1 for r in sub if r["joint_success_tol10"]), n),
+            "joint_success_tol15": proportion_ci95_pct(sum(1 for r in sub if r["joint_success_tol15"]), n),
             "finger_mae_pct": mean_std_ci95([r["finger_mae_pct"] for r in sub if r["finger_mae_pct"] is not None]),
             "wrist_mae_deg": mean_std_ci95([r["wrist_mae_deg"] for r in sub if r["wrist_mae_deg"] is not None]),
             "per_axis_mae": {
@@ -377,12 +398,18 @@ def evaluate_sample_records(
             "macro_f1_pct": compute_macro_f1(y_true_vk, y_pred_vk, sub_classes) if valid_kana else None,
             "action_token_accuracy_pct": mean_std_ci95(tok_accs_va) if tok_accs_va else None,
             "exact_match_6axis": proportion_ci95_pct(sum(1 for r in valid_act if r["exact_match_6axis_raw"]), len(valid_act)),
+            "tol5_finger": proportion_ci95_pct(sum(1 for r in valid_act if r["tol5_finger_raw"]), len(valid_act)),
             "tol10_finger": proportion_ci95_pct(sum(1 for r in valid_act if r["tol10_finger_raw"]), len(valid_act)),
             "tol15_finger": proportion_ci95_pct(sum(1 for r in valid_act if r["tol15_finger_raw"]), len(valid_act)),
+            "tol5_wrist": proportion_ci95_pct(sum(1 for r in valid_act if r["tol5_wrist_raw"]), len(valid_act)),
             "tol10_wrist": proportion_ci95_pct(sum(1 for r in valid_act if r["tol10_wrist_raw"]), len(valid_act)),
             "tol15_wrist": proportion_ci95_pct(sum(1 for r in valid_act if r["tol15_wrist_raw"]), len(valid_act)),
+            "tol5_all6": proportion_ci95_pct(sum(1 for r in valid_act if r["tol5_all6_raw"]), len(valid_act)),
             "tol10_all6": proportion_ci95_pct(sum(1 for r in valid_act if r["tol10_all6_raw"]), len(valid_act)),
             "tol15_all6": proportion_ci95_pct(sum(1 for r in valid_act if r["tol15_all6_raw"]), len(valid_act)),
+            "joint_success_tol5": proportion_ci95_pct(sum(1 for r in valid_both if r["kana_correct"] and r["tol5_all6_raw"]), len(valid_both)),
+            "joint_success_tol10": proportion_ci95_pct(sum(1 for r in valid_both if r["kana_correct"] and r["tol10_all6_raw"]), len(valid_both)),
+            "joint_success_tol15": proportion_ci95_pct(sum(1 for r in valid_both if r["kana_correct"] and r["tol15_all6_raw"]), len(valid_both)),
             "finger_mae_pct": mean_std_ci95([r["finger_mae_pct"] for r in valid_act if r["finger_mae_pct"] is not None]),
             "wrist_mae_deg": mean_std_ci95([r["wrist_mae_deg"] for r in valid_act if r["wrist_mae_deg"] is not None]),
             "per_axis_mae": {
@@ -473,10 +500,15 @@ def flatten_summary_row(
         "tol15_finger_overall_pct": ov["tol15_finger"]["pct"],
         "tol10_wrist_overall_pct": ov["tol10_wrist"]["pct"],
         "tol15_wrist_overall_pct": ov["tol15_wrist"]["pct"],
+        "tol5_all6_overall_pct": ov["tol5_all6"]["pct"],
         "tol10_all6_overall_pct": ov["tol10_all6"]["pct"],
         "tol15_all6_overall_pct": ov["tol15_all6"]["pct"],
+        "tol5_all6_valid_only_pct": vo["tol5_all6"]["pct"],
         "tol10_all6_valid_only_pct": vo["tol10_all6"]["pct"],
         "tol15_all6_valid_only_pct": vo["tol15_all6"]["pct"],
+        "joint_success_tol5_overall_pct": ov["joint_success_tol5"]["pct"],
+        "joint_success_tol10_overall_pct": ov["joint_success_tol10"]["pct"],
+        "joint_success_tol15_overall_pct": ov["joint_success_tol15"]["pct"],
         "finger_mae_overall_pct": ov["finger_mae_pct"]["mean"],
         "finger_mae_overall_std": ov["finger_mae_pct"]["std"],
         "finger_mae_valid_only_pct": vo["finger_mae_pct"]["mean"],

@@ -203,6 +203,76 @@ class TestEvaluationMetrics(unittest.TestCase):
         self.assertAlmostEqual(ev["overall"]["invalid_rates"]["kana_invalid_rate_pct"], 50.0, places=2)
         self.assertAlmostEqual(ev["overall"]["invalid_rates"]["action_invalid_rate_pct"], 100.0, places=2)
 
+    def test_tol5_and_joint_success_metrics(self) -> None:
+        samples = [
+            {
+                "id": "j1", "kana": "あ", "is_dynamic": False,
+                "pred_kana": "あ", "kana_valid": True, "action_valid": True, "is_valid": True,
+                "invalid_reason": "",
+                "true_action": [10.0, 100.0, 100.0, 100.0, 100.0, 90.0],
+                "pred_action": [12.0, 98.0, 99.0, 100.0, 100.0, 92.0],
+                "latency_sec": 0.5,
+            },
+            {
+                "id": "j2", "kana": "い", "is_dynamic": False,
+                "pred_kana": "え", "kana_valid": True, "action_valid": True, "is_valid": True,
+                "invalid_reason": "",
+                "true_action": [20.0, 100.0, 100.0, 100.0, 10.0, 90.0],
+                "pred_action": [28.0, 100.0, 100.0, 100.0, 10.0, 90.0],
+                "latency_sec": 0.5,
+            },
+        ]
+        ev = evaluate_sample_records(samples)
+        self.assertAlmostEqual(ev["overall"]["tol5_all6"]["pct"], 50.0, places=2)
+        self.assertAlmostEqual(ev["overall"]["tol10_all6"]["pct"], 100.0, places=2)
+        self.assertAlmostEqual(ev["overall"]["joint_success_tol5"]["pct"], 50.0, places=2)
+        self.assertAlmostEqual(ev["overall"]["joint_success_tol10"]["pct"], 50.0, places=2)
+
+    def test_constrained_logits_processor_masks_only_action_positions(self) -> None:
+        import torch
+        from modeling_uhand_vla import ActionTokenConstrainedLogitsProcessor
+
+        valid_ids = [100, 101, 102, 103]
+        eos_id = 2
+        proc = ActionTokenConstrainedLogitsProcessor(
+            prompt_len=3,
+            prefix_candidates=[[50, 51]],
+            valid_action_token_ids=valid_ids,
+            eos_token_id=eos_id,
+            num_action_dims=6,
+        )
+        vocab = 120
+        scores = torch.zeros((1, vocab), dtype=torch.float32)
+
+        # 接頭辞の前（文字認識パート）は一切マスクしない
+        inp_before = torch.tensor([[1, 2, 3, 10, 50]], dtype=torch.long)
+        s_before = proc(inp_before, scores.clone())
+        self.assertTrue(torch.all(torch.isfinite(s_before)))
+
+        # 接頭辞の直後（0〜5軸目）は valid_ids のみ許可（EOS=2 も禁止）
+        inp_act = torch.tensor([[1, 2, 3, 10, 50, 51, 100]], dtype=torch.long)
+        s_act = proc(inp_act, scores.clone())
+        self.assertTrue(torch.isinf(s_act[0, eos_id]))
+        self.assertTrue(torch.isinf(s_act[0, 10]))
+        for vid in valid_ids:
+            self.assertTrue(torch.isfinite(s_act[0, vid]))
+
+        # 6軸終了後は EOS のみ許可
+        inp_done = torch.tensor([[1, 2, 3, 10, 50, 51, 100, 101, 102, 103, 100, 101]], dtype=torch.long)
+        s_done = proc(inp_done, scores.clone())
+        self.assertTrue(torch.isfinite(s_done[0, eos_id]))
+        self.assertTrue(torch.isinf(s_done[0, 100]))
+
+    def test_unified_flexion_rate_conversion_uses_dict(self) -> None:
+        import numpy as np
+        sys.path.insert(0, os.path.join(VLA_DIR, "vla-scripts"))
+        from experiment_numeric_vla import compute_unified_flexion_rates_pct
+
+        zero_coords = np.zeros((21, 3), dtype=np.float32)
+        rates = compute_unified_flexion_rates_pct(zero_coords)
+        self.assertEqual(len(rates), 5)
+        self.assertTrue(all(0.0 <= r <= 100.0 for r in rates))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

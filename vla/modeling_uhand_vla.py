@@ -14,11 +14,12 @@ Mac Apple Silicon (MPS) / Colab Pro (CUDA) / CPU を自動判別し、
 import gc
 import os
 import re
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 import numpy as np
 from PIL import Image
 import torch
+from transformers import LogitsProcessor, LogitsProcessorList
 
 from prismatic.vla.action_tokenizer import ActionTokenizer
 from prismatic.vla.datasets.sign_vla_dataset import build_vla_prompt
@@ -30,6 +31,63 @@ from prismatic.vla.materialization import (
 )
 
 DEFAULT_BASE_VLM = "Qwen/Qwen2.5-VL-3B-Instruct"
+
+
+class ActionTokenConstrainedLogitsProcessor(LogitsProcessor):
+    """動作接頭辞 ("動作:") の直後6トークンを、有効な256個の動作トークンIDのみに制限する。
+
+    - 動作接頭辞の出現前（文字認識パート `手話:<かな>`）はスコアを一切変更しない。
+    - 動作接頭辞の直後から `num_action_dims`（6軸）を生成し終えるまで、
+      256個の動作トークン以外（EOS / `<|im_end|>` / テキストトークン等）を `-inf` で禁止する。
+    - 6軸分を生成し終えた次のステップでは EOS トークンを強制し、余分な生成を防ぐ。
+    """
+
+    def __init__(
+        self,
+        prompt_len: int,
+        prefix_candidates: Sequence[Sequence[int]],
+        valid_action_token_ids: Sequence[int],
+        eos_token_id: Optional[int] = None,
+        num_action_dims: int = UHAND_ACTION_DIM,
+    ) -> None:
+        self.prompt_len = int(prompt_len)
+        self.prefix_candidates = [list(p) for p in prefix_candidates if p]
+        self.valid_action_token_ids = [int(t) for t in valid_action_token_ids]
+        self.eos_token_id = int(eos_token_id) if eos_token_id is not None else None
+        self.num_action_dims = int(num_action_dims)
+
+    def _find_action_start(self, gen_ids: List[int]) -> Optional[int]:
+        for p_ids in self.prefix_candidates:
+            p_len = len(p_ids)
+            for idx in range(len(gen_ids) - p_len + 1):
+                if gen_ids[idx : idx + p_len] == p_ids:
+                    return idx + p_len
+        return None
+
+    def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor) -> torch.FloatTensor:
+        out = scores
+        batch_size, vocab_size = scores.shape
+        device = scores.device
+        valid_ids_t = torch.tensor(
+            [t for t in self.valid_action_token_ids if 0 <= t < vocab_size],
+            dtype=torch.long,
+            device=device,
+        )
+        for b in range(batch_size):
+            gen = input_ids[b, self.prompt_len :].tolist()
+            start_pos = self._find_action_start(gen)
+            if start_pos is None:
+                continue
+            n_after = len(gen) - start_pos
+            if 0 <= n_after < self.num_action_dims:
+                mask = torch.full((vocab_size,), float("-inf"), dtype=scores.dtype, device=device)
+                mask[valid_ids_t] = scores[b, valid_ids_t]
+                out[b] = mask
+            elif n_after >= self.num_action_dims and self.eos_token_id is not None and 0 <= self.eos_token_id < vocab_size:
+                mask = torch.full((vocab_size,), float("-inf"), dtype=scores.dtype, device=device)
+                mask[self.eos_token_id] = 0.0
+                out[b] = mask
+        return out
 
 
 def select_best_device() -> str:
@@ -296,14 +354,32 @@ class UHandVLA:
             UHAND_PHYSICAL_MAX,
         ).astype(np.float32)
 
+    def get_action_prefix_candidates(self) -> List[List[int]]:
+        tok = self.processor.tokenizer
+        cands: List[List[int]] = []
+        for s in (" 動作:", "動作:", " 動作：", "動作："):
+            enc = tok.encode(s, add_special_tokens=False)
+            if enc and enc not in cands:
+                cands.append(enc)
+        return cands
+
+    def get_valid_action_token_ids(self) -> List[int]:
+        assert self.action_tokenizer is not None
+        return list(range(self.action_tokenizer.action_token_begin_idx + 1, self.action_tokenizer._base_vocab_size))
+
     @torch.inference_mode()
     def predict_sign_dialogue_and_action(
         self,
         image: Union[Image.Image, str],
         instruction: str = "この日本手話（指文字）を認識し、uHandで同じ指文字を再現してください。",
         unnorm_key: str = DEFAULT_UNNORM_KEY,
+        constrained: bool = False,
     ) -> Dict[str, Any]:
-        """[本研究拡張] 1つの VLA モデルから『手話の読み(言語)』と『uHand 6軸動作(行動)』を自由生成で同時出力する。"""
+        """[本研究拡張] 1つの VLA モデルから『手話の読み(言語)』と『uHand 6軸動作(行動)』を同時出力する。
+
+        Args:
+            constrained: True のとき動作接頭辞の直後6トークンを有効な256動作トークンIDのみに制限する。
+        """
         from prismatic.vla.eval_metrics import KANA_46_SET
 
         self.load()
@@ -313,7 +389,18 @@ class UHandVLA:
         inputs = self._prepare_inputs(image, prompt_text)
         prompt_len = int(inputs["input_ids"].shape[1])
 
-        out_ids = self.model.generate(**inputs, max_new_tokens=24, do_sample=False)
+        gen_kwargs: Dict[str, Any] = {"max_new_tokens": 24, "do_sample": False}
+        if constrained:
+            lp = ActionTokenConstrainedLogitsProcessor(
+                prompt_len=prompt_len,
+                prefix_candidates=self.get_action_prefix_candidates(),
+                valid_action_token_ids=self.get_valid_action_token_ids(),
+                eos_token_id=self.processor.tokenizer.eos_token_id,
+                num_action_dims=UHAND_ACTION_DIM,
+            )
+            gen_kwargs["logits_processor"] = LogitsProcessorList([lp])
+
+        out_ids = self.model.generate(**inputs, **gen_kwargs)
         gen_ids = out_ids[0, prompt_len:].detach().cpu().numpy()
         decoded = self.processor.tokenizer.decode(gen_ids, skip_special_tokens=True)
 
@@ -350,6 +437,7 @@ class UHandVLA:
             "action": [float(x) for x in raw_action],
             "uhand_csv": f"{bends[0]},{bends[1]},{bends[2]},{bends[3]},{bends[4]},{wrist}",
             "action_token_ids": action_token_ids.tolist(),
+            "decoding_mode": "constrained" if constrained else "free",
             "strict_action_token_ids": strict_token_ids,
             "raw_generated_ids": [int(t) for t in gen_ids.tolist()],
         }

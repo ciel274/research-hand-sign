@@ -1,28 +1,29 @@
-"""Priority 4 アブレーション実験: VLA への数値骨格入力 vs 骨格画像入力の比較 (`experiment_numeric_vla.py`).
+"""Priority 3 アブレーション実験: 入力モダリティ比較 (`image_only` / `numeric_only` / `image_plus_numeric`).
 
-目的:
-  Phase 2 ベースライン比較で「MLP (3D骨格80次元) が 1-shot 74.9% で VLA (骨格画像 21.0%) を大きく上回った」
-  原因が、(a) モデル構造の差 なのか (b) 3D骨格を224x224画像に変換した際の情報損失 なのかを切り分ける。
+Phase 2 で「3D骨格入力 MLP (1-shot 73.9%)」が「骨格画像入力 VLA (1-shot 21.0%)」を上回った原因が、
+(a) モデル構造差 なのか (b) 骨格画像化による情報損失 なのかを切り分けるための厳密な対照実験。
 
-設計（既存データ・既存重み・既存評価結果は一切変更しない完全分離実行）:
-  - 同一バックボーン: Qwen/Qwen2.5-VL-3B-Instruct + QLoRA (rank=16)
-  - 同一 ActionTokenizer (256ビン) + 同一 dataset_statistics.json + 同一データ分割
-  - 入力モダリティのみを切り替えて比較:
-      1. `numeric_only`: 画像なし。MediaPipe 3D骨格の数値特徴をコンパクトなテキストとして入力
-      2. `image_plus_numeric`: 224x224骨格画像 + 数値骨格テキストの両方を入力
-    （※ `image_only` は Phase 1 の既存結果をそのまま比較対象として使用）
-
-出力先:
-  - 重み: `vla/weights_ablation/` (Git 除外)
-  - 評価: `vla/eval_results_numeric_ablation/`
+修正済みの統制設計（全6項目対応）:
+  1. `compute_finger_flexion_angles()` の戻り値 dict をキー参照（`"thumb".."pinky"`）で正しく取得
+  2. 屈曲角度 (0..120°) と屈曲率 (0..100%) の単位を `evaluate_baselines.py` と完全統一
+  3. 学習ステップ数を既定 `MAX_STEPS = 360` に統一（1/3/5-shot・全件、既定シード 42/123/456）
+  4. LoRA 適用範囲 (`target_modules`) を 3 条件すべてで完全統一（`finetune.py` と同一）
+  5. 同一スクリプトで `image_only` / `numeric_only` / `image_plus_numeric` の 3 条件を比較
+  6. 再実行時の出力先重複を防止（`run_tag` にタイムスタンプ付与・既存ディレクトリ保護）
 
 使い方 (Colab L4 推奨):
-  python vla/vla-scripts/experiment_numeric_vla.py --input_mode numeric_only --shots_per_class 1 --max_steps 180
-  python vla/vla-scripts/experiment_numeric_vla.py --input_mode image_plus_numeric --shots_per_class 1 --max_steps 180
+  # スモークテスト（動作確認用・2 step）
+  python vla/vla-scripts/experiment_numeric_vla.py --input_mode numeric_only --shots_per_class 1 --max_steps 2 --max_test_samples 3
+
+  # 本実験（3条件 × 360-step × 3 seeds）
+  python vla/vla-scripts/experiment_numeric_vla.py --input_mode image_only --shots_per_class 1 --max_steps 360 --seed 42
+  python vla/vla-scripts/experiment_numeric_vla.py --input_mode numeric_only --shots_per_class 1 --max_steps 360 --seed 42
+  python vla/vla-scripts/experiment_numeric_vla.py --input_mode image_plus_numeric --shots_per_class 1 --max_steps 360 --seed 42
 """
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import gc
 import json
 import os
@@ -36,8 +37,14 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 import torch
-from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
-from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration, get_cosine_schedule_with_warmup
+from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from transformers import (
+    AutoProcessor,
+    BitsAndBytesConfig,
+    LogitsProcessorList,
+    Qwen2_5_VLForConditionalGeneration,
+    get_cosine_schedule_with_warmup,
+)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 VLA_DIR = os.path.join(BASE_DIR, "vla")
@@ -47,8 +54,10 @@ for p in (VLA_DIR, SRC_DIR, os.path.join(SRC_DIR, "viewer"), os.path.join(VLA_DI
         sys.path.insert(0, p)
 
 from bridge_vla import compute_finger_flexion_angles
+from modeling_uhand_vla import ActionTokenConstrainedLogitsProcessor
 from prepare_dataset import load_active_hand_sequence
 from prismatic.vla.action_tokenizer import ActionTokenizer
+from prismatic.vla.datasets.sign_vla_dataset import build_vla_prompt
 from prismatic.vla.eval_metrics import (
     KANA_46_SET,
     collect_reproducibility_metadata,
@@ -63,25 +72,51 @@ from prismatic.vla.materialization import (
     UHAND_ACTION_DIM,
     load_dataset_statistics,
     normalize_action,
+    save_dataset_statistics,
     unnormalize_action,
 )
 
+# `finetune.py` と完全同一の LoRA 適用範囲を 3条件すべてで統制する
+UNIFIED_LORA_TARGET_MODULES: List[str] = [
+    "q_proj", "k_proj", "v_proj", "o_proj",
+    "gate_proj", "up_proj", "down_proj",
+    "qkv", "proj", "merger.mlp.0", "merger.mlp.2",
+]
+FINGER_KEYS: Tuple[str, ...] = ("thumb", "index", "middle", "ring", "pinky")
+
+
+def compute_unified_flexion_rates_pct(hand_coords_21x3: np.ndarray) -> List[float]:
+    """`compute_finger_flexion_angles` の戻り値辞書(角度°)を、統一された屈曲率(0..100%)へ変換する。
+
+    `evaluate_baselines.py` と完全同一の定義: `clip(angle_deg / 120.0 * 100.0, 0.0, 100.0)`
+    """
+    ang_dict: Dict[str, float] = compute_finger_flexion_angles(hand_coords_21x3)
+    return [float(np.clip(float(ang_dict[k]) / 120.0 * 100.0, 0.0, 100.0)) for k in FINGER_KEYS]
+
 
 def extract_numeric_skeleton_text(csv_path: str) -> str:
-    """MediaPipe 3D骨格CSVから、VLA入力用のコンパクトな数値骨格テキストを生成する（約80トークン）。"""
-    seq = load_active_hand_sequence(csv_path)
-    mid = seq[len(seq) // 2].copy()
-    wrist = mid[0]
+    """MediaPipe 3D骨格CSVから、VLA入力用のコンパクトな数値骨格テキストを生成する。"""
+    resolved = csv_path if os.path.isabs(csv_path) else os.path.join(BASE_DIR, csv_path)
+    seq = load_active_hand_sequence(resolved)
+    if len(seq) == 0:
+        return "3D骨格数値: 検出なし"
+
+    mid_idx = len(seq) // 2
+    mid = seq[mid_idx].copy()
+    wrist = mid[0].copy()
     rel = mid - wrist
-    scale = float(np.linalg.norm(rel[9]) + 1e-6)
+    scale = float(np.linalg.norm(rel[9]))
+    if scale < 1e-5:
+        scale = float(np.max(np.linalg.norm(rel, axis=1))) + 1e-5
     rel = rel / scale
 
-    bends = compute_finger_flexion_angles(mid)
-    vx, vy = float(rel[9, 0]), float(rel[9, 1])
-    wrist_deg = float(np.clip(90.0 + (np.degrees(np.arctan2(vx, -vy)) * 0.65), 10.0, 170.0))
+    # 中央5フレーム平均の屈曲率(%) — evaluate_baselines.py と同一定義
+    win = seq[max(0, mid_idx - 2) : min(len(seq), mid_idx + 3)]
+    bends_pct = np.mean([compute_unified_flexion_rates_pct(f) for f in win], axis=0)
+    dx = float(seq[-1, 0, 0] - seq[0, 0, 0]) if len(seq) >= 2 else 0.0
+    wrist_deg = float(np.clip(90.0 + dx * 220.0, 20.0, 160.0))
 
-    # 指先5点(4,8,12,16,20)とPIP関節5点(3,6,10,14,18)の正規化3D座標 + 軌跡移動量
-    tips = [4, 8, 12, 16, 20]
+    tips = (4, 8, 12, 16, 20)
     tip_names = ("T", "I", "M", "R", "P")
     tip_strs = [f"{nm}({rel[idx,0]:+.2f},{rel[idx,1]:+.2f},{rel[idx,2]:+.2f})" for nm, idx in zip(tip_names, tips)]
 
@@ -89,20 +124,30 @@ def extract_numeric_skeleton_text(csv_path: str) -> str:
     disp = float(np.linalg.norm(delta))
 
     return (
-        f"3D骨格数値: 屈曲率=[{bends[0]:.0f},{bends[1]:.0f},{bends[2]:.0f},{bends[3]:.0f},{bends[4]:.0f}]% "
-        f"手首角={wrist_deg:.0f}deg "
+        f"3D骨格数値: 屈曲率(%)=[{bends_pct[0]:.0f},{bends_pct[1]:.0f},{bends_pct[2]:.0f},{bends_pct[3]:.0f},{bends_pct[4]:.0f}] "
+        f"手首角(deg)={wrist_deg:.0f} "
         f"指先正規化座標={' '.join(tip_strs)} "
         f"移動量=({delta[0]:+.2f},{delta[1]:+.2f},norm={disp:.2f})"
     )
 
 
-def build_numeric_prompt(instruction: str, numeric_text: str, include_image: bool) -> str:
-    header = "画像と3D骨格数値から" if include_image else "以下の3D骨格数値から"
-    return (
-        f"{header}{instruction}\n"
-        f"{numeric_text}\n"
-        "出力形式: 手話:<ひらがな1文字> 動作:<6軸アクショントークン>"
-    )
+def build_ablation_prompt(instruction: str, input_mode: str, numeric_text: str) -> str:
+    """3条件それぞれの入力プロンプトを構築する。"""
+    if input_mode == "image_only":
+        return build_vla_prompt(instruction, mode="bidirectional")
+    if input_mode == "numeric_only":
+        return (
+            f"以下の3D骨格数値から{instruction}\n"
+            f"{numeric_text}\n"
+            "出力形式: 手話:<ひらがな1文字> 動作:<6軸アクショントークン>"
+        )
+    if input_mode == "image_plus_numeric":
+        return (
+            f"画像と3D骨格数値から{instruction}\n"
+            f"{numeric_text}\n"
+            "出力形式: 手話:<ひらがな1文字> 動作:<6軸アクショントークン>"
+        )
+    raise ValueError(f"Unknown input_mode: {input_mode}")
 
 
 def _load_jsonl(path: str) -> List[Dict[str, Any]]:
@@ -137,12 +182,21 @@ def _prepare_chat_inputs(
     return {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in inputs.items()}
 
 
+def _get_prefix_candidates(tokenizer: Any) -> List[List[int]]:
+    cands: List[List[int]] = []
+    for s in (" 動作:", "動作:", " 動作：", "動作："):
+        enc = tokenizer.encode(s, add_special_tokens=False)
+        if enc and enc not in cands:
+            cands.append(enc)
+    return cands
+
+
 def _extract_strict_action(
     tokenizer: Any,
     action_tokenizer: ActionTokenizer,
     gen_ids: np.ndarray,
 ) -> Tuple[np.ndarray, List[int], bool, int, List[str]]:
-    base_vocab = action_tokenizer.vocab_size
+    base_vocab = action_tokenizer._base_vocab_size
     begin_idx = action_tokenizer.action_token_begin_idx
     eos_ids = {int(t) for t in (tokenizer.eos_token_id, tokenizer.pad_token_id) if t is not None}
     for tok_str in ("<|im_end|>", "<|endoftext|>"):
@@ -150,9 +204,7 @@ def _extract_strict_action(
         if isinstance(tid, int) and tid >= 0:
             eos_ids.add(tid)
 
-    prefix_cands = [tokenizer.encode(s, add_special_tokens=False) for s in (" 動作:", "動作:", " 動作：", "動作：")]
-    prefix_cands = [p for p in prefix_cands if p]
-
+    prefix_cands = _get_prefix_candidates(tokenizer)
     clean_seq: List[int] = []
     for t in gen_ids.tolist():
         ti = int(t)
@@ -197,12 +249,26 @@ def _extract_strict_action(
     return padded, strict, valid, len(action_ids), reasons
 
 
+def _resolve_unique_run_dir(base_dir: str, run_slug: str, allow_overwrite: bool) -> Tuple[str, str]:
+    """再実行時の上書き事故を防ぐため、既存ディレクトリがある場合は UTC タイムスタンプを付与する。"""
+    candidate = os.path.join(base_dir, run_slug)
+    if allow_overwrite or not os.path.exists(candidate):
+        return run_slug, candidate
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    uniq_slug = f"{run_slug}_{ts}"
+    return uniq_slug, os.path.join(base_dir, uniq_slug)
+
+
 def run_ablation(args: argparse.Namespace) -> None:
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
 
-    include_image = (args.input_mode == "image_plus_numeric")
+    include_image = args.input_mode in ("image_only", "image_plus_numeric")
+    include_numeric = args.input_mode in ("numeric_only", "image_plus_numeric")
+
     shot_tag = "all" if args.shots_per_class <= 0 else f"{args.shots_per_class}shot"
     jsonl_name = "train_all.jsonl" if args.shots_per_class <= 0 else f"fewshot_{args.shots_per_class}.jsonl"
     train_rows = _load_jsonl(os.path.join(args.data_root_dir, jsonl_name))
@@ -214,14 +280,21 @@ def run_ablation(args: argparse.Namespace) -> None:
     os.makedirs(args.weights_dir, exist_ok=True)
     os.makedirs(args.out_dir, exist_ok=True)
 
-    run_slug = f"{args.input_mode}_{shot_tag}_s{args.seed}"
-    adapter_out = os.path.join(args.weights_dir, run_slug)
+    base_slug = f"{args.input_mode}_{shot_tag}_r{args.lora_rank}_st{args.max_steps}_s{args.seed}"
+    run_slug, adapter_out = _resolve_unique_run_dir(args.weights_dir, base_slug, allow_overwrite=args.overwrite)
+    run_out_dir = os.path.join(args.out_dir, run_slug)
+    os.makedirs(adapter_out, exist_ok=True)
+    os.makedirs(run_out_dir, exist_ok=True)
 
     device = torch.device("cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"))
     use_4bit = (device.type == "cuda") and (not args.no_quantization)
     dtype = torch.bfloat16 if (device.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16
 
-    print(f"=== Priority 4 アブレーション開始: {run_slug} (device={device}, 4bit={use_4bit}) ===")
+    print(
+        f"=== 入力モダリティ比較アブレーション開始: {run_slug} ===\n"
+        f"  mode={args.input_mode} | shots={shot_tag} | max_steps={args.max_steps} | "
+        f"seed={args.seed} | device={device} | 4bit={use_4bit}"
+    )
     processor = AutoProcessor.from_pretrained(args.vla_path, min_pixels=224 * 224, max_pixels=224 * 224)
     tokenizer = processor.tokenizer
     action_tokenizer = ActionTokenizer(tokenizer)
@@ -241,29 +314,28 @@ def run_ablation(args: argparse.Namespace) -> None:
         model = prepare_model_for_kbit_training(model)
     else:
         model.to(device)
+    model.config.use_cache = False
     model.gradient_checkpointing_enable()
 
-    target_modules = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-    if include_image:
-        target_modules += ["qkv", "proj", "fc1", "fc2"]
-
+    # 3条件すべてで完全同一の LoRA 適用範囲を使用
     lora_cfg = LoraConfig(
         r=args.lora_rank,
-        lora_alpha=args.lora_rank * 2,
+        lora_alpha=min(args.lora_rank * 2, 32),
         lora_dropout=0.05,
-        target_modules=target_modules,
+        target_modules=UNIFIED_LORA_TARGET_MODULES,
+        init_lora_weights="gaussian",
         bias="none",
         task_type="CAUSAL_LM",
     )
     model = get_peft_model(model, lora_cfg)
     model.print_trainable_parameters()
 
-    # 骨格数値テキストの事前キャッシュ
     num_cache: Dict[str, str] = {}
-    for rec in train_rows + test_rows:
-        src = rec["source_csv"]
-        if src not in num_cache:
-            num_cache[src] = extract_numeric_skeleton_text(src)
+    if include_numeric:
+        for rec in train_rows + test_rows:
+            src = rec["source_csv"]
+            if src not in num_cache:
+                num_cache[src] = extract_numeric_skeleton_text(src)
 
     eos_id = tokenizer.eos_token_id
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.learning_rate, weight_decay=0.01)
@@ -271,12 +343,13 @@ def run_ablation(args: argparse.Namespace) -> None:
 
     model.train()
     opt.zero_grad()
-    t_start = time.time()
+    t_start = time.perf_counter()
     for step in range(1, args.max_steps + 1):
         step_loss = 0.0
         for _ in range(args.grad_accumulation_steps):
             rec = random.choice(train_rows)
-            p_text = build_numeric_prompt(rec["instruction"], num_cache[rec["source_csv"]], include_image=include_image)
+            ntext = num_cache.get(rec["source_csv"], "") if include_numeric else ""
+            p_text = build_ablation_prompt(rec["instruction"], args.input_mode, ntext)
             img_p = os.path.join(args.data_root_dir, rec["image"]) if include_image else None
             base_inputs = _prepare_chat_inputs(processor, p_text, img_p, device)
 
@@ -305,96 +378,134 @@ def run_ablation(args: argparse.Namespace) -> None:
         opt.zero_grad()
 
         if step % 20 == 0 or step == args.max_steps:
-            print(f"[{run_slug}] Step {step:3d}/{args.max_steps} | loss={step_loss:.4f} | {time.time() - t_start:.1f}s")
+            print(f"[{run_slug}] Step {step:3d}/{args.max_steps} | loss={step_loss:.4f} | {time.perf_counter() - t_start:.1f}s")
 
-    os.makedirs(adapter_out, exist_ok=True)
     model.save_pretrained(adapter_out)
+    save_dataset_statistics(norm_stats, adapter_out)
 
-    # 自由生成による厳密評価
+    # 自由生成 / 制約付き生成による厳密評価
     model.eval()
-    sample_records: List[Dict[str, Any]] = []
+    prefix_cands = _get_prefix_candidates(tokenizer)
+    valid_act_ids = list(range(action_tokenizer.action_token_begin_idx + 1, action_tokenizer._base_vocab_size))
+    decode_modes = [("free", False), ("constrained", True)] if args.eval_both_decoders else [("free", False)]
+
+    summary_rows: List[Dict[str, Any]] = []
     with torch.inference_mode():
-        for i, rec in enumerate(test_rows):
-            p_text = build_numeric_prompt(rec["instruction"], num_cache[rec["source_csv"]], include_image=include_image)
-            img_p = os.path.join(args.data_root_dir, rec["image"]) if include_image else None
-            inputs = _prepare_chat_inputs(processor, p_text, img_p, device)
-            prompt_len = int(inputs["input_ids"].shape[1])
+        for dec_name, is_cons in decode_modes:
+            sample_records: List[Dict[str, Any]] = []
+            for i, rec in enumerate(test_rows):
+                ntext = num_cache.get(rec["source_csv"], "") if include_numeric else ""
+                p_text = build_ablation_prompt(rec["instruction"], args.input_mode, ntext)
+                img_p = os.path.join(args.data_root_dir, rec["image"]) if include_image else None
 
-            t0 = time.time()
-            out_ids = model.generate(**inputs, max_new_tokens=24, do_sample=False)
-            latency = time.time() - t0
+                t0 = time.perf_counter()
+                inputs = _prepare_chat_inputs(processor, p_text, img_p, device)
+                prompt_len = int(inputs["input_ids"].shape[1])
+                gen_kwargs: Dict[str, Any] = {"max_new_tokens": 24, "do_sample": False}
+                if is_cons:
+                    lp = ActionTokenConstrainedLogitsProcessor(
+                        prompt_len=prompt_len,
+                        prefix_candidates=prefix_cands,
+                        valid_action_token_ids=valid_act_ids,
+                        eos_token_id=eos_id,
+                        num_action_dims=UHAND_ACTION_DIM,
+                    )
+                    gen_kwargs["logits_processor"] = LogitsProcessorList([lp])
 
-            gen_ids = out_ids[0, prompt_len:].detach().cpu().numpy()
-            decoded = tokenizer.decode(gen_ids, skip_special_tokens=True)
-            m = re.search(r"手話[:：]\s*([ぁ-ん])", decoded)
-            pred_kana = m.group(1) if m else ""
-            kana_valid = bool(pred_kana in KANA_46_SET)
+                out_ids = model.generate(**inputs, **gen_kwargs)
+                gen_ids = out_ids[0, prompt_len:].detach().cpu().numpy()
+                decoded = tokenizer.decode(gen_ids, skip_special_tokens=True)
+                latency = time.perf_counter() - t0
 
-            padded_ids, strict_ids, act_valid, n_valid, reasons = _extract_strict_action(tokenizer, action_tokenizer, gen_ids)
-            if not kana_valid:
-                reasons.append("invalid_kana")
-            pred_norm = action_tokenizer.decode_token_ids_to_actions(padded_ids)
-            pred_act = unnormalize_action(pred_norm, norm_stats, unnorm_key=DEFAULT_UNNORM_KEY)
+                m = re.search(r"手話[:：]\s*([ぁ-ん])", decoded)
+                pred_kana = m.group(1) if m else ""
+                kana_valid = bool(pred_kana in KANA_46_SET)
 
-            gt_act = np.asarray(rec["action"], dtype=np.float32)
-            gt_norm = normalize_action(gt_act, norm_stats, unnorm_key=DEFAULT_UNNORM_KEY)
-            gt_tids = action_tokenizer.encode_actions_to_token_ids(gt_norm).tolist()
+                padded_ids, strict_ids, act_valid, n_valid, reasons = _extract_strict_action(tokenizer, action_tokenizer, gen_ids)
+                if not kana_valid:
+                    reasons.append("invalid_kana")
+                pred_norm = action_tokenizer.decode_token_ids_to_actions(padded_ids)
+                pred_act = unnormalize_action(pred_norm, norm_stats, unnorm_key=DEFAULT_UNNORM_KEY)
 
-            sample_records.append({
-                "id": str(rec.get("id", f"sample_{i}")),
-                "kana": str(rec["kana"]),
-                "romaji": str(rec.get("romaji", "")),
-                "is_dynamic": bool(rec.get("is_dynamic", False)),
-                "pred_kana": pred_kana,
-                "kana_valid": kana_valid,
-                "action_valid": act_valid,
-                "is_valid": bool(kana_valid and act_valid),
-                "n_valid_action_tokens": n_valid,
-                "invalid_reason": ",".join(reasons),
-                "true_action": [float(x) for x in gt_act.tolist()],
-                "pred_action": [float(x) for x in pred_act.tolist()],
-                "true_token_ids": [int(x) for x in gt_tids],
-                "pred_token_ids": strict_ids,
-                "latency_sec": float(latency),
-                "raw_text": decoded,
-            })
+                gt_act = np.asarray(rec["action"], dtype=np.float32)
+                gt_norm = normalize_action(gt_act, norm_stats, unnorm_key=DEFAULT_UNNORM_KEY)
+                gt_tids = action_tokenizer.encode_actions_to_token_ids(gt_norm).tolist()
 
-    ev = evaluate_sample_records(sample_records)
-    save_sample_predictions(
-        ev["samples"],
-        os.path.join(args.out_dir, f"samples_{run_slug}.csv"),
-        os.path.join(args.out_dir, f"samples_{run_slug}.json"),
-    )
-    for cm_lang in ("ja", "en"):
-        save_confusion_matrix_outputs(
-            np.asarray(ev["confusion_matrix_46x46"], dtype=np.int64),
-            np.asarray(ev["confusion_matrix_46x47"], dtype=np.int64),
-            title_prefix=f"VLA-Ablation [{run_slug}]",
-            out_dir=os.path.join(args.out_dir, "confusion_matrices"),
-            slug=run_slug,
-            lang=cm_lang,
-        )
-        plot_per_axis_errors(
-            [(run_slug, ev)],
-            os.path.join(args.out_dir, f"per_axis_{run_slug}_{cm_lang}.png"),
-            lang=cm_lang,
-        )
+                sample_records.append({
+                    "id": str(rec.get("id", f"sample_{i}")),
+                    "kana": str(rec["kana"]),
+                    "romaji": str(rec.get("romaji", "")),
+                    "is_dynamic": bool(rec.get("is_dynamic", False)),
+                    "pred_kana": pred_kana,
+                    "kana_valid": kana_valid,
+                    "action_valid": act_valid,
+                    "is_valid": bool(kana_valid and act_valid),
+                    "n_valid_action_tokens": n_valid,
+                    "invalid_reason": ",".join(reasons),
+                    "true_action": [float(x) for x in gt_act.tolist()],
+                    "pred_action": [float(x) for x in pred_act.tolist()],
+                    "true_token_ids": [int(x) for x in gt_tids],
+                    "pred_token_ids": strict_ids,
+                    "latency_sec": float(latency),
+                    "raw_text": decoded,
+                })
 
-    mod_desc = (
-        "224x224骨格画像 + 3D骨格数値テキスト -> Qwen2.5-VL-3B QLoRA"
-        if include_image
-        else "3D骨格数値テキストのみ（画像なし） -> Qwen2.5-VL-3B QLoRA"
-    )
-    row = flatten_summary_row(
-        model_name=f"Qwen2.5-VL-3B ({args.input_mode})",
-        condition=shot_tag,
-        input_modality=mod_desc,
-        eval_dict=ev,
-        seed=args.seed,
-        extra={"max_steps": args.max_steps, "adapter_dir": adapter_out},
-    )
-    summary_csv = os.path.join(args.out_dir, "ablation_numeric_vla_summary.csv")
-    df_new = pd.DataFrame([row])
+            ev = evaluate_sample_records(sample_records)
+            save_sample_predictions(
+                ev["samples"],
+                os.path.join(run_out_dir, f"samples_{dec_name}.csv"),
+                os.path.join(run_out_dir, f"samples_{dec_name}.json"),
+            )
+            for cm_lang in ("ja", "en"):
+                save_confusion_matrix_outputs(
+                    np.asarray(ev["confusion_matrix_46x46"], dtype=np.int64),
+                    np.asarray(ev["confusion_matrix_46x47"], dtype=np.int64),
+                    title_prefix=f"VLA-Ablation [{run_slug} / {dec_name}]",
+                    out_dir=os.path.join(run_out_dir, "confusion_matrices"),
+                    slug=f"{run_slug}_{dec_name}",
+                    lang=cm_lang,
+                )
+                plot_per_axis_errors(
+                    [(f"{args.input_mode} ({dec_name})", ev)],
+                    os.path.join(run_out_dir, f"per_axis_{dec_name}_{cm_lang}.png"),
+                    lang=cm_lang,
+                )
+
+            mod_desc_map = {
+                "image_only": "224x224骨格画像のみ -> Qwen2.5-VL-3B QLoRA",
+                "numeric_only": "3D骨格数値テキストのみ（画像なし） -> Qwen2.5-VL-3B QLoRA",
+                "image_plus_numeric": "224x224骨格画像 + 3D骨格数値テキスト -> Qwen2.5-VL-3B QLoRA",
+            }
+            summary_rows.append(
+                flatten_summary_row(
+                    model_name=f"Qwen2.5-VL-3B ({args.input_mode}, {dec_name})",
+                    condition=shot_tag,
+                    input_modality=mod_desc_map[args.input_mode],
+                    eval_dict=ev,
+                    seed=args.seed,
+                    extra={
+                        "run_slug": run_slug,
+                        "input_mode": args.input_mode,
+                        "decoding_mode": dec_name,
+                        "max_steps": args.max_steps,
+                        "lora_rank": args.lora_rank,
+                        "lora_target_modules": ",".join(UNIFIED_LORA_TARGET_MODULES),
+                        "adapter_dir": adapter_out,
+                        "latency_scope": "preprocess + model.generate() + decode (per sample, excludes model load)",
+                    },
+                )
+            )
+            print(
+                f"  [{run_slug} | {dec_name}] "
+                f"char_acc={ev['overall']['character_accuracy']['pct']}% | "
+                f"finger_mae={ev['overall']['finger_mae_pct']['mean']}%pt | "
+                f"tol10={ev['overall']['tol10_all6']['pct']}% | "
+                f"joint10={ev['overall']['joint_success_tol10']['pct']}% | "
+                f"inv={ev['overall']['invalid_rates']['action_invalid_rate_pct']}%"
+            )
+
+    summary_csv = os.path.join(args.out_dir, "ablation_input_modality_summary.csv")
+    df_new = pd.DataFrame(summary_rows)
     if os.path.exists(summary_csv):
         df_old = pd.read_csv(summary_csv)
         df_new = pd.concat([df_old, df_new], ignore_index=True)
@@ -403,19 +514,12 @@ def run_ablation(args: argparse.Namespace) -> None:
     meta = collect_reproducibility_metadata(
         base_dir=BASE_DIR,
         script_name="vla/vla-scripts/experiment_numeric_vla.py",
-        config=vars(args),
+        config={**vars(args), "run_slug": run_slug, "lora_target_modules": UNIFIED_LORA_TARGET_MODULES},
         norm_stats=norm_stats,
     )
-    with open(os.path.join(args.out_dir, f"run_metadata_{run_slug}.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(run_out_dir, "run_metadata.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
 
-    print(
-        f"\n=== 完了 [{run_slug}] ===\n"
-        f"  文字正答率: {ev['overall']['character_accuracy']['pct']}% | "
-        f"5指MAE: {ev['overall']['finger_mae_pct']['mean']}%pt | "
-        f"全6軸±10成功率: {ev['overall']['tol10_all6']['pct']}% | "
-        f"無効率: {ev['overall']['invalid_rates']['overall_invalid_rate_pct']}%"
-    )
     del model
     gc.collect()
     if torch.cuda.is_available():
@@ -423,15 +527,17 @@ def run_ablation(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Priority 4: 数値骨格入力 VLA アブレーション実験")
+    parser = argparse.ArgumentParser(description="Priority 3: 入力モダリティ比較アブレーション (image_only / numeric_only / image_plus_numeric)")
     parser.add_argument("--vla_path", default="Qwen/Qwen2.5-VL-3B-Instruct")
-    parser.add_argument("--input_mode", choices=["numeric_only", "image_plus_numeric"], default="numeric_only")
+    parser.add_argument("--input_mode", choices=["image_only", "numeric_only", "image_plus_numeric"], default="numeric_only")
     parser.add_argument("--shots_per_class", type=int, default=1, help="1 / 3 / 5 / 0(=全件)")
-    parser.add_argument("--max_steps", type=int, default=180)
+    parser.add_argument("--max_steps", type=int, default=360, help="既定360（既存実験と統一）")
     parser.add_argument("--grad_accumulation_steps", type=int, default=4)
     parser.add_argument("--lora_rank", type=int, default=16)
-    parser.add_argument("--learning_rate", type=float, default=4e-4)
+    parser.add_argument("--learning_rate", type=float, default=2e-4)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--eval_both_decoders", action="store_true", help="Free と Constrained の両方で評価する")
+    parser.add_argument("--overwrite", action="store_true", help="既存ディレクトリがある場合でも上書きする")
     parser.add_argument("--max_test_samples", type=int, default=0)
     parser.add_argument("--no_quantization", action="store_true")
     parser.add_argument("--data_root_dir", default=os.path.join(BASE_DIR, "data", "vla_uhand_jsl"))

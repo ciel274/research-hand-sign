@@ -1,0 +1,7322 @@
+{
+  "0-shot (VLM文字専用)": {
+    "num_samples": 138,
+    "overall": {
+      "num_samples": 138,
+      "character_accuracy": {
+        "pct": 2.9,
+        "ci95_low_pct": 1.13,
+        "ci95_high_pct": 7.22,
+        "k": 4,
+        "n": 138
+      },
+      "macro_f1_pct": 0.23,
+      "action_token_accuracy_pct": {
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "n": 138
+      },
+      "exact_match_6axis": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol10_finger": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol15_finger": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol10_wrist": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol15_wrist": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol10_all6": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol15_all6": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "finger_mae_pct": {
+        "mean": null,
+        "std": null,
+        "ci95_low": null,
+        "ci95_high": null,
+        "n": 0
+      },
+      "wrist_mae_deg": {
+        "mean": null,
+        "std": null,
+        "ci95_low": null,
+        "ci95_high": null,
+        "n": 0
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "index_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "middle_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "ring_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "pinky_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        }
+      },
+      "invalid_rates": {
+        "overall_invalid_rate_pct": 100.0,
+        "action_invalid_rate_pct": 100.0,
+        "kana_invalid_rate_pct": 2.17,
+        "short_token_rate_pct": 0.0,
+        "bad_token_rate_pct": 0.0
+      },
+      "latency_sec": {
+        "mean": 0.3713,
+        "std": 0.2979,
+        "ci95_low": 0.3216,
+        "ci95_high": 0.421,
+        "n": 138
+      }
+    },
+    "valid_only": {
+      "num_valid_kana": 135,
+      "num_valid_action": 0,
+      "num_valid_both": 0,
+      "character_accuracy": {
+        "pct": 2.96,
+        "ci95_low_pct": 1.16,
+        "ci95_high_pct": 7.37,
+        "k": 4,
+        "n": 135
+      },
+      "macro_f1_pct": 0.23,
+      "action_token_accuracy_pct": null,
+      "exact_match_6axis": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol10_finger": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol15_finger": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol10_wrist": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol15_wrist": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol10_all6": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol15_all6": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "finger_mae_pct": {
+        "mean": null,
+        "std": null,
+        "ci95_low": null,
+        "ci95_high": null,
+        "n": 0
+      },
+      "wrist_mae_deg": {
+        "mean": null,
+        "std": null,
+        "ci95_low": null,
+        "ci95_high": null,
+        "n": 0
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "index_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "middle_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "ring_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "pinky_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        }
+      }
+    },
+    "static": {
+      "overall": {
+        "num_samples": 123,
+        "character_accuracy": {
+          "pct": 3.25,
+          "ci95_low_pct": 1.27,
+          "ci95_high_pct": 8.06,
+          "k": 4,
+          "n": 123
+        },
+        "macro_f1_pct": 0.29,
+        "action_token_accuracy_pct": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 123
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol10_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol15_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol10_wrist": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol15_wrist": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol10_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol15_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "finger_mae_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_mae_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "index_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "middle_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "ring_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "pinky_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "wrist_deg": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 100.0,
+          "action_invalid_rate_pct": 100.0,
+          "kana_invalid_rate_pct": 2.44,
+          "short_token_rate_pct": 0.0,
+          "bad_token_rate_pct": 0.0
+        },
+        "latency_sec": {
+          "mean": 0.3744,
+          "std": 0.3156,
+          "ci95_low": 0.3187,
+          "ci95_high": 0.4302,
+          "n": 123
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 120,
+        "num_valid_action": 0,
+        "num_valid_both": 0,
+        "character_accuracy": {
+          "pct": 3.33,
+          "ci95_low_pct": 1.3,
+          "ci95_high_pct": 8.26,
+          "k": 4,
+          "n": 120
+        },
+        "macro_f1_pct": 0.29,
+        "action_token_accuracy_pct": null,
+        "exact_match_6axis": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_finger": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_finger": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_wrist": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_wrist": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_all6": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_all6": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "finger_mae_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_mae_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "index_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "middle_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "ring_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "pinky_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "wrist_deg": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "overall": {
+        "num_samples": 15,
+        "character_accuracy": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "macro_f1_pct": 0.0,
+        "action_token_accuracy_pct": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 15
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_wrist": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_wrist": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "finger_mae_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_mae_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "index_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "middle_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "ring_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "pinky_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "wrist_deg": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 100.0,
+          "action_invalid_rate_pct": 100.0,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 0.0,
+          "bad_token_rate_pct": 0.0
+        },
+        "latency_sec": {
+          "mean": 0.3456,
+          "std": 0.003,
+          "ci95_low": 0.344,
+          "ci95_high": 0.3473,
+          "n": 15
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 15,
+        "num_valid_action": 0,
+        "num_valid_both": 0,
+        "character_accuracy": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "macro_f1_pct": 0.0,
+        "action_token_accuracy_pct": null,
+        "exact_match_6axis": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_finger": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_finger": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_wrist": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_wrist": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_all6": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_all6": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "finger_mae_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_mae_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "index_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "middle_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "ring_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "pinky_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "wrist_deg": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          }
+        }
+      }
+    },
+    "per_character": {
+      "あ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "い": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "う": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "え": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "お": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "か": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "き": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "く": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "け": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "こ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "さ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "し": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "す": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "せ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "そ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "た": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ち": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "つ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "て": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "と": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "な": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "に": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ぬ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ね": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "の": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "は": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ひ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ふ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "へ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ほ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ま": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "み": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "む": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "め": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "も": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "や": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ゆ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "よ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ら": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "り": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "る": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "れ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ろ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "わ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "を": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      },
+      "ん": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": null,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": null,
+        "invalid_rate_pct": 100.0
+      }
+    },
+    "condition": "0-shot (VLM文字専用)",
+    "eval_mode": "kana_only",
+    "adapter_dir": "(zero-shot)",
+    "stats_source_dir": "/content/research-hand-sign/data/vla_uhand_jsl",
+    "evaluation_protocol": "free_generation_kana_only (model.generate, do_sample=False, character recognition separated from action tokens)"
+  },
+  "0-shot (VLA統一)": {
+    "num_samples": 138,
+    "overall": {
+      "num_samples": 138,
+      "character_accuracy": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "macro_f1_pct": 0.0,
+      "action_token_accuracy_pct": {
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 0.0,
+        "n": 138
+      },
+      "exact_match_6axis": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol10_finger": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol15_finger": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol10_wrist": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol15_wrist": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol10_all6": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol15_all6": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "finger_mae_pct": {
+        "mean": 40.179,
+        "std": 6.0419,
+        "ci95_low": 39.1709,
+        "ci95_high": 41.1871,
+        "n": 138
+      },
+      "wrist_mae_deg": {
+        "mean": 0.758,
+        "std": 2.6495,
+        "ci95_low": 0.3159,
+        "ci95_high": 1.2,
+        "n": 138
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 27.0841,
+          "std": 12.3138,
+          "ci95_low": 25.0295,
+          "ci95_high": 29.1386,
+          "n": 138
+        },
+        "index_pct": {
+          "mean": 42.7986,
+          "std": 8.8321,
+          "ci95_low": 41.3249,
+          "ci95_high": 44.2722,
+          "n": 138
+        },
+        "middle_pct": {
+          "mean": 42.8812,
+          "std": 8.7693,
+          "ci95_low": 41.418,
+          "ci95_high": 44.3443,
+          "n": 138
+        },
+        "ring_pct": {
+          "mean": 45.4261,
+          "std": 7.607,
+          "ci95_low": 44.1569,
+          "ci95_high": 46.6953,
+          "n": 138
+        },
+        "pinky_pct": {
+          "mean": 42.7051,
+          "std": 9.5103,
+          "ci95_low": 41.1183,
+          "ci95_high": 44.2918,
+          "n": 138
+        },
+        "wrist_deg": {
+          "mean": 0.758,
+          "std": 2.6495,
+          "ci95_low": 0.3159,
+          "ci95_high": 1.2,
+          "n": 138
+        }
+      },
+      "invalid_rates": {
+        "overall_invalid_rate_pct": 100.0,
+        "action_invalid_rate_pct": 100.0,
+        "kana_invalid_rate_pct": 100.0,
+        "short_token_rate_pct": 100.0,
+        "bad_token_rate_pct": 0.0
+      },
+      "latency_sec": {
+        "mean": 1.5365,
+        "std": 0.0231,
+        "ci95_low": 1.5327,
+        "ci95_high": 1.5404,
+        "n": 138
+      }
+    },
+    "valid_only": {
+      "num_valid_kana": 0,
+      "num_valid_action": 0,
+      "num_valid_both": 0,
+      "character_accuracy": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "macro_f1_pct": null,
+      "action_token_accuracy_pct": null,
+      "exact_match_6axis": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol10_finger": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol15_finger": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol10_wrist": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol15_wrist": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol10_all6": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "tol15_all6": {
+        "pct": null,
+        "ci95_low_pct": null,
+        "ci95_high_pct": null,
+        "k": 0,
+        "n": 0
+      },
+      "finger_mae_pct": {
+        "mean": null,
+        "std": null,
+        "ci95_low": null,
+        "ci95_high": null,
+        "n": 0
+      },
+      "wrist_mae_deg": {
+        "mean": null,
+        "std": null,
+        "ci95_low": null,
+        "ci95_high": null,
+        "n": 0
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "index_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "middle_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "ring_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "pinky_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        }
+      }
+    },
+    "static": {
+      "overall": {
+        "num_samples": 123,
+        "character_accuracy": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "macro_f1_pct": 0.0,
+        "action_token_accuracy_pct": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 123
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol10_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol15_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol10_wrist": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol15_wrist": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol10_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol15_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "finger_mae_pct": {
+          "mean": 40.9216,
+          "std": 5.1117,
+          "ci95_low": 40.0182,
+          "ci95_high": 41.825,
+          "n": 123
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 123
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 27.1642,
+            "std": 12.4963,
+            "ci95_low": 24.9558,
+            "ci95_high": 29.3727,
+            "n": 123
+          },
+          "index_pct": {
+            "mean": 43.0537,
+            "std": 9.1786,
+            "ci95_low": 41.4315,
+            "ci95_high": 44.6758,
+            "n": 123
+          },
+          "middle_pct": {
+            "mean": 43.6325,
+            "std": 7.7319,
+            "ci95_low": 42.2661,
+            "ci95_high": 44.999,
+            "n": 123
+          },
+          "ring_pct": {
+            "mean": 46.3862,
+            "std": 6.229,
+            "ci95_low": 45.2853,
+            "ci95_high": 47.487,
+            "n": 123
+          },
+          "pinky_pct": {
+            "mean": 44.3715,
+            "std": 7.2395,
+            "ci95_low": 43.0921,
+            "ci95_high": 45.651,
+            "n": 123
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 123
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 100.0,
+          "action_invalid_rate_pct": 100.0,
+          "kana_invalid_rate_pct": 100.0,
+          "short_token_rate_pct": 100.0,
+          "bad_token_rate_pct": 0.0
+        },
+        "latency_sec": {
+          "mean": 1.537,
+          "std": 0.0241,
+          "ci95_low": 1.5327,
+          "ci95_high": 1.5413,
+          "n": 123
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 0,
+        "num_valid_action": 0,
+        "num_valid_both": 0,
+        "character_accuracy": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "macro_f1_pct": null,
+        "action_token_accuracy_pct": null,
+        "exact_match_6axis": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_finger": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_finger": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_wrist": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_wrist": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_all6": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_all6": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "finger_mae_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_mae_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "index_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "middle_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "ring_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "pinky_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "wrist_deg": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "overall": {
+        "num_samples": 15,
+        "character_accuracy": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "macro_f1_pct": 0.0,
+        "action_token_accuracy_pct": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 15
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_wrist": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_wrist": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "finger_mae_pct": {
+          "mean": 34.0893,
+          "std": 9.2165,
+          "ci95_low": 28.9849,
+          "ci95_high": 39.1938,
+          "n": 15
+        },
+        "wrist_mae_deg": {
+          "mean": 6.9733,
+          "std": 4.7175,
+          "ci95_low": 4.3606,
+          "ci95_high": 9.5861,
+          "n": 15
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 26.4267,
+            "std": 11.0671,
+            "ci95_low": 20.2973,
+            "ci95_high": 32.556,
+            "n": 15
+          },
+          "index_pct": {
+            "mean": 40.7067,
+            "std": 4.8922,
+            "ci95_low": 37.9972,
+            "ci95_high": 43.4161,
+            "n": 15
+          },
+          "middle_pct": {
+            "mean": 36.72,
+            "std": 13.6356,
+            "ci95_low": 29.1681,
+            "ci95_high": 44.2719,
+            "n": 15
+          },
+          "ring_pct": {
+            "mean": 37.5533,
+            "std": 12.3955,
+            "ci95_low": 30.6883,
+            "ci95_high": 44.4184,
+            "n": 15
+          },
+          "pinky_pct": {
+            "mean": 29.04,
+            "std": 14.2786,
+            "ci95_low": 21.132,
+            "ci95_high": 36.948,
+            "n": 15
+          },
+          "wrist_deg": {
+            "mean": 6.9733,
+            "std": 4.7175,
+            "ci95_low": 4.3606,
+            "ci95_high": 9.5861,
+            "n": 15
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 100.0,
+          "action_invalid_rate_pct": 100.0,
+          "kana_invalid_rate_pct": 100.0,
+          "short_token_rate_pct": 100.0,
+          "bad_token_rate_pct": 0.0
+        },
+        "latency_sec": {
+          "mean": 1.5327,
+          "std": 0.0119,
+          "ci95_low": 1.5261,
+          "ci95_high": 1.5393,
+          "n": 15
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 0,
+        "num_valid_action": 0,
+        "num_valid_both": 0,
+        "character_accuracy": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "macro_f1_pct": null,
+        "action_token_accuracy_pct": null,
+        "exact_match_6axis": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_finger": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_finger": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_wrist": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_wrist": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol10_all6": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "tol15_all6": {
+          "pct": null,
+          "ci95_low_pct": null,
+          "ci95_high_pct": null,
+          "k": 0,
+          "n": 0
+        },
+        "finger_mae_pct": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "wrist_mae_deg": {
+          "mean": null,
+          "std": null,
+          "ci95_low": null,
+          "ci95_high": null,
+          "n": 0
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "index_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "middle_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "ring_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "pinky_pct": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          },
+          "wrist_deg": {
+            "mean": null,
+            "std": null,
+            "ci95_low": null,
+            "ci95_high": null,
+            "n": 0
+          }
+        }
+      }
+    },
+    "per_character": {
+      "あ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 47.71,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "い": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 44.39,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "う": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 43.13,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "え": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 40.71,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "お": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 43.81,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "か": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 32.57,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "き": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 42.37,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "く": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 43.49,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "け": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 37.5,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "こ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 27.49,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "さ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 43.08,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "し": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 45.08,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "す": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 45.28,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "せ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 43.34,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "そ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 37.84,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "た": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 47.81,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ち": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 41.3,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "つ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 41.41,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "て": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 44.17,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "と": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 42.4,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "な": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 44.55,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "に": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 33.28,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ぬ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 37.97,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ね": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 45.23,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "の": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 34.89,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 9.93,
+        "invalid_rate_pct": 100.0
+      },
+      "は": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 29.34,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ひ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 39.43,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ふ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 45.67,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "へ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 44.46,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ほ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 37.08,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ま": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 40.88,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "み": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 31.05,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "む": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 46.31,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "め": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 39.75,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "も": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 45.49,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 1.13,
+        "invalid_rate_pct": 100.0
+      },
+      "や": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 46.07,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ゆ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 40.14,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "よ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 35.03,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ら": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 41.74,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "り": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 33.43,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 9.07,
+        "invalid_rate_pct": 100.0
+      },
+      "る": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 45.21,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "れ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 46.94,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ろ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 33.28,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "わ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 39.48,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "を": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 38.24,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 6.03,
+        "invalid_rate_pct": 100.0
+      },
+      "ん": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 18.39,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 8.7,
+        "invalid_rate_pct": 100.0
+      }
+    },
+    "condition": "0-shot (VLA統一)",
+    "eval_mode": "sign_and_action",
+    "adapter_dir": "(zero-shot)",
+    "stats_source_dir": "/content/research-hand-sign/data/vla_uhand_jsl",
+    "evaluation_protocol": "free_generation (model.generate, do_sample=False, no teacher forcing)"
+  },
+  "1-shot": {
+    "num_samples": 138,
+    "overall": {
+      "num_samples": 138,
+      "character_accuracy": {
+        "pct": 21.01,
+        "ci95_low_pct": 15.05,
+        "ci95_high_pct": 28.55,
+        "k": 29,
+        "n": 138
+      },
+      "macro_f1_pct": 15.79,
+      "action_token_accuracy_pct": {
+        "mean": 22.8267,
+        "std": 22.6108,
+        "ci95_low": 19.0542,
+        "ci95_high": 26.5993,
+        "n": 138
+      },
+      "exact_match_6axis": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 2.71,
+        "k": 0,
+        "n": 138
+      },
+      "tol10_finger": {
+        "pct": 20.29,
+        "ci95_low_pct": 14.43,
+        "ci95_high_pct": 27.76,
+        "k": 28,
+        "n": 138
+      },
+      "tol15_finger": {
+        "pct": 20.29,
+        "ci95_low_pct": 14.43,
+        "ci95_high_pct": 27.76,
+        "k": 28,
+        "n": 138
+      },
+      "tol10_wrist": {
+        "pct": 65.22,
+        "ci95_low_pct": 56.96,
+        "ci95_high_pct": 72.65,
+        "k": 90,
+        "n": 138
+      },
+      "tol15_wrist": {
+        "pct": 65.22,
+        "ci95_low_pct": 56.96,
+        "ci95_high_pct": 72.65,
+        "k": 90,
+        "n": 138
+      },
+      "tol10_all6": {
+        "pct": 19.57,
+        "ci95_low_pct": 13.81,
+        "ci95_high_pct": 26.97,
+        "k": 27,
+        "n": 138
+      },
+      "tol15_all6": {
+        "pct": 19.57,
+        "ci95_low_pct": 13.81,
+        "ci95_high_pct": 26.97,
+        "k": 27,
+        "n": 138
+      },
+      "finger_mae_pct": {
+        "mean": 29.4871,
+        "std": 20.5967,
+        "ci95_low": 26.0506,
+        "ci95_high": 32.9236,
+        "n": 138
+      },
+      "wrist_mae_deg": {
+        "mean": 0.8415,
+        "std": 3.2581,
+        "ci95_low": 0.2979,
+        "ci95_high": 1.3851,
+        "n": 138
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 17.672,
+          "std": 21.1337,
+          "ci95_low": 14.1459,
+          "ci95_high": 21.1981,
+          "n": 138
+        },
+        "index_pct": {
+          "mean": 34.049,
+          "std": 37.697,
+          "ci95_low": 27.7594,
+          "ci95_high": 40.3386,
+          "n": 138
+        },
+        "middle_pct": {
+          "mean": 34.7052,
+          "std": 37.8799,
+          "ci95_low": 28.3851,
+          "ci95_high": 41.0253,
+          "n": 138
+        },
+        "ring_pct": {
+          "mean": 31.703,
+          "std": 37.0839,
+          "ci95_low": 25.5157,
+          "ci95_high": 37.8903,
+          "n": 138
+        },
+        "pinky_pct": {
+          "mean": 29.3064,
+          "std": 31.4261,
+          "ci95_low": 24.063,
+          "ci95_high": 34.5497,
+          "n": 138
+        },
+        "wrist_deg": {
+          "mean": 0.8415,
+          "std": 3.2581,
+          "ci95_low": 0.2979,
+          "ci95_high": 1.3851,
+          "n": 138
+        }
+      },
+      "invalid_rates": {
+        "overall_invalid_rate_pct": 34.06,
+        "action_invalid_rate_pct": 34.06,
+        "kana_invalid_rate_pct": 0.0,
+        "short_token_rate_pct": 33.33,
+        "bad_token_rate_pct": 34.06
+      },
+      "latency_sec": {
+        "mean": 2.2072,
+        "std": 0.1079,
+        "ci95_low": 2.1892,
+        "ci95_high": 2.2252,
+        "n": 138
+      }
+    },
+    "valid_only": {
+      "num_valid_kana": 138,
+      "num_valid_action": 91,
+      "num_valid_both": 91,
+      "character_accuracy": {
+        "pct": 21.01,
+        "ci95_low_pct": 15.05,
+        "ci95_high_pct": 28.55,
+        "k": 29,
+        "n": 138
+      },
+      "macro_f1_pct": 15.79,
+      "action_token_accuracy_pct": {
+        "mean": 32.7848,
+        "std": 21.0005,
+        "ci95_low": 28.47,
+        "ci95_high": 37.0997,
+        "n": 91
+      },
+      "exact_match_6axis": {
+        "pct": 0.0,
+        "ci95_low_pct": 0.0,
+        "ci95_high_pct": 4.05,
+        "k": 0,
+        "n": 91
+      },
+      "tol10_finger": {
+        "pct": 30.77,
+        "ci95_low_pct": 22.23,
+        "ci95_high_pct": 40.87,
+        "k": 28,
+        "n": 91
+      },
+      "tol15_finger": {
+        "pct": 30.77,
+        "ci95_low_pct": 22.23,
+        "ci95_high_pct": 40.87,
+        "k": 28,
+        "n": 91
+      },
+      "tol10_wrist": {
+        "pct": 98.9,
+        "ci95_low_pct": 94.04,
+        "ci95_high_pct": 99.81,
+        "k": 90,
+        "n": 91
+      },
+      "tol15_wrist": {
+        "pct": 98.9,
+        "ci95_low_pct": 94.04,
+        "ci95_high_pct": 99.81,
+        "k": 90,
+        "n": 91
+      },
+      "tol10_all6": {
+        "pct": 29.67,
+        "ci95_low_pct": 21.26,
+        "ci95_high_pct": 39.72,
+        "k": 27,
+        "n": 91
+      },
+      "tol15_all6": {
+        "pct": 29.67,
+        "ci95_low_pct": 21.26,
+        "ci95_high_pct": 39.72,
+        "k": 27,
+        "n": 91
+      },
+      "finger_mae_pct": {
+        "mean": 22.4144,
+        "std": 20.1834,
+        "ci95_low": 18.2674,
+        "ci95_high": 26.5613,
+        "n": 91
+      },
+      "wrist_mae_deg": {
+        "mean": 0.4827,
+        "std": 3.0844,
+        "ci95_low": -0.151,
+        "ci95_high": 1.1165,
+        "n": 91
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 9.4393,
+          "std": 12.0835,
+          "ci95_low": 6.9566,
+          "ci95_high": 11.922,
+          "n": 91
+        },
+        "index_pct": {
+          "mean": 24.5244,
+          "std": 35.0879,
+          "ci95_low": 17.3151,
+          "ci95_high": 31.7336,
+          "n": 91
+        },
+        "middle_pct": {
+          "mean": 27.4894,
+          "std": 38.6849,
+          "ci95_low": 19.5411,
+          "ci95_high": 35.4378,
+          "n": 91
+        },
+        "ring_pct": {
+          "mean": 26.1137,
+          "std": 38.2729,
+          "ci95_low": 18.2501,
+          "ci95_high": 33.9774,
+          "n": 91
+        },
+        "pinky_pct": {
+          "mean": 24.5052,
+          "std": 36.8391,
+          "ci95_low": 16.9361,
+          "ci95_high": 32.0743,
+          "n": 91
+        },
+        "wrist_deg": {
+          "mean": 0.4827,
+          "std": 3.0844,
+          "ci95_low": -0.151,
+          "ci95_high": 1.1165,
+          "n": 91
+        }
+      }
+    },
+    "static": {
+      "overall": {
+        "num_samples": 123,
+        "character_accuracy": {
+          "pct": 21.95,
+          "ci95_low_pct": 15.55,
+          "ci95_high_pct": 30.05,
+          "k": 27,
+          "n": 123
+        },
+        "macro_f1_pct": 17.47,
+        "action_token_accuracy_pct": {
+          "mean": 25.6105,
+          "std": 22.4105,
+          "ci95_low": 21.6499,
+          "ci95_high": 29.571,
+          "n": 123
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 3.03,
+          "k": 0,
+          "n": 123
+        },
+        "tol10_finger": {
+          "pct": 21.95,
+          "ci95_low_pct": 15.55,
+          "ci95_high_pct": 30.05,
+          "k": 27,
+          "n": 123
+        },
+        "tol15_finger": {
+          "pct": 21.95,
+          "ci95_low_pct": 15.55,
+          "ci95_high_pct": 30.05,
+          "k": 27,
+          "n": 123
+        },
+        "tol10_wrist": {
+          "pct": 69.92,
+          "ci95_low_pct": 61.31,
+          "ci95_high_pct": 77.32,
+          "k": 86,
+          "n": 123
+        },
+        "tol15_wrist": {
+          "pct": 69.92,
+          "ci95_low_pct": 61.31,
+          "ci95_high_pct": 77.32,
+          "k": 86,
+          "n": 123
+        },
+        "tol10_all6": {
+          "pct": 21.95,
+          "ci95_low_pct": 15.55,
+          "ci95_high_pct": 30.05,
+          "k": 27,
+          "n": 123
+        },
+        "tol15_all6": {
+          "pct": 21.95,
+          "ci95_low_pct": 15.55,
+          "ci95_high_pct": 30.05,
+          "k": 27,
+          "n": 123
+        },
+        "finger_mae_pct": {
+          "mean": 29.2794,
+          "std": 21.1821,
+          "ci95_low": 25.536,
+          "ci95_high": 33.0229,
+          "n": 123
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 123
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 16.0507,
+            "std": 19.0594,
+            "ci95_low": 12.6824,
+            "ci95_high": 19.4191,
+            "n": 123
+          },
+          "index_pct": {
+            "mean": 31.7885,
+            "std": 37.6676,
+            "ci95_low": 25.1316,
+            "ci95_high": 38.4454,
+            "n": 123
+          },
+          "middle_pct": {
+            "mean": 36.0252,
+            "std": 38.8784,
+            "ci95_low": 29.1543,
+            "ci95_high": 42.896,
+            "n": 123
+          },
+          "ring_pct": {
+            "mean": 32.8646,
+            "std": 38.308,
+            "ci95_low": 26.0945,
+            "ci95_high": 39.6346,
+            "n": 123
+          },
+          "pinky_pct": {
+            "mean": 29.6683,
+            "std": 32.4081,
+            "ci95_low": 23.9409,
+            "ci95_high": 35.3957,
+            "n": 123
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 123
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 30.08,
+          "action_invalid_rate_pct": 30.08,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 30.08,
+          "bad_token_rate_pct": 30.08
+        },
+        "latency_sec": {
+          "mean": 2.2017,
+          "std": 0.0923,
+          "ci95_low": 2.1854,
+          "ci95_high": 2.218,
+          "n": 123
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 123,
+        "num_valid_action": 86,
+        "num_valid_both": 86,
+        "character_accuracy": {
+          "pct": 21.95,
+          "ci95_low_pct": 15.55,
+          "ci95_high_pct": 30.05,
+          "k": 27,
+          "n": 123
+        },
+        "macro_f1_pct": 17.47,
+        "action_token_accuracy_pct": {
+          "mean": 34.6909,
+          "std": 20.0016,
+          "ci95_low": 30.4636,
+          "ci95_high": 38.9183,
+          "n": 86
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 4.28,
+          "k": 0,
+          "n": 86
+        },
+        "tol10_finger": {
+          "pct": 31.4,
+          "ci95_low_pct": 22.56,
+          "ci95_high_pct": 41.82,
+          "k": 27,
+          "n": 86
+        },
+        "tol15_finger": {
+          "pct": 31.4,
+          "ci95_low_pct": 22.56,
+          "ci95_high_pct": 41.82,
+          "k": 27,
+          "n": 86
+        },
+        "tol10_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 95.72,
+          "ci95_high_pct": 100.0,
+          "k": 86,
+          "n": 86
+        },
+        "tol15_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 95.72,
+          "ci95_high_pct": 100.0,
+          "k": 86,
+          "n": 86
+        },
+        "tol10_all6": {
+          "pct": 31.4,
+          "ci95_low_pct": 22.56,
+          "ci95_high_pct": 41.82,
+          "k": 27,
+          "n": 86
+        },
+        "tol15_all6": {
+          "pct": 31.4,
+          "ci95_low_pct": 22.56,
+          "ci95_high_pct": 41.82,
+          "k": 27,
+          "n": 86
+        },
+        "finger_mae_pct": {
+          "mean": 22.695,
+          "std": 20.5503,
+          "ci95_low": 18.3517,
+          "ci95_high": 27.0384,
+          "n": 86
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 86
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 9.579,
+            "std": 12.1681,
+            "ci95_low": 7.0072,
+            "ci95_high": 12.1507,
+            "n": 86
+          },
+          "index_pct": {
+            "mean": 24.4429,
+            "std": 35.6485,
+            "ci95_low": 16.9085,
+            "ci95_high": 31.9773,
+            "n": 86
+          },
+          "middle_pct": {
+            "mean": 27.825,
+            "std": 38.8069,
+            "ci95_low": 19.6231,
+            "ci95_high": 36.027,
+            "n": 86
+          },
+          "ring_pct": {
+            "mean": 27.3332,
+            "std": 39.0156,
+            "ci95_low": 19.0871,
+            "ci95_high": 35.5792,
+            "n": 86
+          },
+          "pinky_pct": {
+            "mean": 24.2953,
+            "std": 37.0577,
+            "ci95_low": 16.4631,
+            "ci95_high": 32.1275,
+            "n": 86
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 86
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "overall": {
+        "num_samples": 15,
+        "character_accuracy": {
+          "pct": 13.33,
+          "ci95_low_pct": 3.74,
+          "ci95_high_pct": 37.88,
+          "k": 2,
+          "n": 15
+        },
+        "macro_f1_pct": 10.0,
+        "action_token_accuracy_pct": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 15
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_finger": {
+          "pct": 6.67,
+          "ci95_low_pct": 1.19,
+          "ci95_high_pct": 29.82,
+          "k": 1,
+          "n": 15
+        },
+        "tol15_finger": {
+          "pct": 6.67,
+          "ci95_low_pct": 1.19,
+          "ci95_high_pct": 29.82,
+          "k": 1,
+          "n": 15
+        },
+        "tol10_wrist": {
+          "pct": 26.67,
+          "ci95_low_pct": 10.9,
+          "ci95_high_pct": 51.95,
+          "k": 4,
+          "n": 15
+        },
+        "tol15_wrist": {
+          "pct": 26.67,
+          "ci95_low_pct": 10.9,
+          "ci95_high_pct": 51.95,
+          "k": 4,
+          "n": 15
+        },
+        "tol10_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "finger_mae_pct": {
+          "mean": 31.19,
+          "std": 15.4243,
+          "ci95_low": 22.6475,
+          "ci95_high": 39.7325,
+          "n": 15
+        },
+        "wrist_mae_deg": {
+          "mean": 7.7419,
+          "std": 6.8295,
+          "ci95_low": 3.9595,
+          "ci95_high": 11.5244,
+          "n": 15
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 30.9664,
+            "std": 31.5059,
+            "ci95_low": 13.5173,
+            "ci95_high": 48.4155,
+            "n": 15
+          },
+          "index_pct": {
+            "mean": 52.5851,
+            "std": 33.598,
+            "ci95_low": 33.9773,
+            "ci95_high": 71.1928,
+            "n": 15
+          },
+          "middle_pct": {
+            "mean": 23.8816,
+            "std": 26.993,
+            "ci95_low": 8.9319,
+            "ci95_high": 38.8313,
+            "n": 15
+          },
+          "ring_pct": {
+            "mean": 22.1781,
+            "std": 23.6681,
+            "ci95_low": 9.0699,
+            "ci95_high": 35.2864,
+            "n": 15
+          },
+          "pinky_pct": {
+            "mean": 26.3389,
+            "std": 22.3896,
+            "ci95_low": 13.9387,
+            "ci95_high": 38.739,
+            "n": 15
+          },
+          "wrist_deg": {
+            "mean": 7.7419,
+            "std": 6.8295,
+            "ci95_low": 3.9595,
+            "ci95_high": 11.5244,
+            "n": 15
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 66.67,
+          "action_invalid_rate_pct": 66.67,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 60.0,
+          "bad_token_rate_pct": 66.67
+        },
+        "latency_sec": {
+          "mean": 2.2527,
+          "std": 0.193,
+          "ci95_low": 2.1458,
+          "ci95_high": 2.3596,
+          "n": 15
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 15,
+        "num_valid_action": 5,
+        "num_valid_both": 5,
+        "character_accuracy": {
+          "pct": 13.33,
+          "ci95_low_pct": 3.74,
+          "ci95_high_pct": 37.88,
+          "k": 2,
+          "n": 15
+        },
+        "macro_f1_pct": 10.0,
+        "action_token_accuracy_pct": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 5
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 43.45,
+          "k": 0,
+          "n": 5
+        },
+        "tol10_finger": {
+          "pct": 20.0,
+          "ci95_low_pct": 3.62,
+          "ci95_high_pct": 62.45,
+          "k": 1,
+          "n": 5
+        },
+        "tol15_finger": {
+          "pct": 20.0,
+          "ci95_low_pct": 3.62,
+          "ci95_high_pct": 62.45,
+          "k": 1,
+          "n": 5
+        },
+        "tol10_wrist": {
+          "pct": 80.0,
+          "ci95_low_pct": 37.55,
+          "ci95_high_pct": 96.38,
+          "k": 4,
+          "n": 5
+        },
+        "tol15_wrist": {
+          "pct": 80.0,
+          "ci95_low_pct": 37.55,
+          "ci95_high_pct": 96.38,
+          "k": 4,
+          "n": 5
+        },
+        "tol10_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 43.45,
+          "k": 0,
+          "n": 5
+        },
+        "tol15_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 43.45,
+          "k": 0,
+          "n": 5
+        },
+        "finger_mae_pct": {
+          "mean": 17.5872,
+          "std": 12.6791,
+          "ci95_low": 1.8465,
+          "ci95_high": 33.3279,
+          "n": 5
+        },
+        "wrist_mae_deg": {
+          "mean": 8.7858,
+          "std": 11.0849,
+          "ci95_low": -4.9757,
+          "ci95_high": 22.5473,
+          "n": 5
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 7.0374,
+            "std": 11.4565,
+            "ci95_low": -7.1854,
+            "ci95_high": 21.2602,
+            "n": 5
+          },
+          "index_pct": {
+            "mean": 25.9256,
+            "std": 26.3358,
+            "ci95_low": -6.7694,
+            "ci95_high": 58.6206,
+            "n": 5
+          },
+          "middle_pct": {
+            "mean": 21.7172,
+            "std": 40.3182,
+            "ci95_low": -28.3364,
+            "ci95_high": 71.7708,
+            "n": 5
+          },
+          "ring_pct": {
+            "mean": 5.14,
+            "std": 5.4239,
+            "ci95_low": -1.5936,
+            "ci95_high": 11.8736,
+            "n": 5
+          },
+          "pinky_pct": {
+            "mean": 28.1158,
+            "std": 36.5513,
+            "ci95_low": -17.2613,
+            "ci95_high": 73.4929,
+            "n": 5
+          },
+          "wrist_deg": {
+            "mean": 8.7858,
+            "std": 11.0849,
+            "ci95_low": -4.9757,
+            "ci95_high": 22.5473,
+            "n": 5
+          }
+        }
+      }
+    },
+    "per_character": {
+      "あ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 20.75,
+        "finger_mae_valid_only_pct": 20.75,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "い": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 19.77,
+        "finger_mae_valid_only_pct": 19.77,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "う": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 45.48,
+        "finger_mae_valid_only_pct": 45.48,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "え": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 41.0,
+        "finger_mae_valid_only_pct": 41.0,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "お": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 12.72,
+        "finger_mae_valid_only_pct": 12.72,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "か": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 33.32,
+        "finger_mae_valid_only_pct": 33.32,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "き": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 51.84,
+        "finger_mae_valid_only_pct": 52.7,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "く": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 14.68,
+        "finger_mae_valid_only_pct": 14.68,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "け": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 21.06,
+        "finger_mae_valid_only_pct": 21.06,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "こ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 28.56,
+        "finger_mae_valid_only_pct": 28.56,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "さ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 45.94,
+        "finger_mae_valid_only_pct": 40.82,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "し": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 0.71,
+        "finger_mae_valid_only_pct": 0.71,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "す": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 11.22,
+        "finger_mae_valid_only_pct": 1.04,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "せ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 52.29,
+        "finger_mae_valid_only_pct": 61.28,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "そ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 37.93,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "た": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 39.73,
+        "finger_mae_valid_only_pct": 34.15,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ち": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 22.67,
+        "finger_mae_valid_only_pct": 22.67,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "つ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 14.6,
+        "finger_mae_valid_only_pct": 14.6,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "て": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 26.78,
+        "finger_mae_valid_only_pct": 26.78,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "と": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 33.59,
+        "finger_mae_valid_only_pct": 40.96,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "な": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 68.03,
+        "finger_mae_valid_only_pct": 60.65,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "に": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 34.04,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ぬ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 17.87,
+        "finger_mae_valid_only_pct": 16.86,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ね": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 51.81,
+        "finger_mae_valid_only_pct": 60.34,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "の": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 35.82,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 9.93,
+        "invalid_rate_pct": 100.0
+      },
+      "は": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 31.57,
+        "finger_mae_valid_only_pct": 25.22,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "ひ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 30.15,
+        "finger_mae_valid_only_pct": 22.91,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ふ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 45.5,
+        "finger_mae_valid_only_pct": 19.72,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "へ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 52.53,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ほ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 25.96,
+        "finger_mae_valid_only_pct": 25.96,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ま": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 14.69,
+        "finger_mae_valid_only_pct": 1.5,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "み": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 51.33,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "む": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 31.58,
+        "finger_mae_valid_only_pct": 31.58,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "め": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 20.88,
+        "finger_mae_valid_only_pct": 20.88,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "も": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 26.62,
+        "finger_mae_valid_only_pct": 11.79,
+        "wrist_mae_overall_deg": 1.13,
+        "invalid_rate_pct": 33.3
+      },
+      "や": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 19.0,
+        "finger_mae_valid_only_pct": 19.0,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ゆ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 14.32,
+        "finger_mae_valid_only_pct": 1.41,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "よ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 32.22,
+        "finger_mae_valid_only_pct": 9.08,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "ら": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 2.32,
+        "finger_mae_valid_only_pct": 2.32,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "り": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 40.51,
+        "finger_mae_valid_only_pct": 34.66,
+        "wrist_mae_overall_deg": 9.07,
+        "invalid_rate_pct": 66.7
+      },
+      "る": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 6.65,
+        "finger_mae_valid_only_pct": 6.65,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "れ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.5,
+        "finger_mae_valid_only_pct": 0.5,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ろ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 26.55,
+        "finger_mae_valid_only_pct": 12.98,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "わ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 48.32,
+        "finger_mae_valid_only_pct": 41.92,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "を": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 32.6,
+        "finger_mae_valid_only_pct": 26.46,
+        "wrist_mae_overall_deg": 6.03,
+        "invalid_rate_pct": 66.7
+      },
+      "ん": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 20.4,
+        "finger_mae_valid_only_pct": 3.24,
+        "wrist_mae_overall_deg": 12.54,
+        "invalid_rate_pct": 66.7
+      }
+    },
+    "condition": "1-shot",
+    "eval_mode": "sign_and_action",
+    "adapter_dir": "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+1shot+r16",
+    "stats_source_dir": "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+1shot+r16",
+    "evaluation_protocol": "free_generation (model.generate, do_sample=False, no teacher forcing)"
+  },
+  "3-shot": {
+    "num_samples": 138,
+    "overall": {
+      "num_samples": 138,
+      "character_accuracy": {
+        "pct": 56.52,
+        "ci95_low_pct": 48.19,
+        "ci95_high_pct": 64.51,
+        "k": 78,
+        "n": 138
+      },
+      "macro_f1_pct": 50.25,
+      "action_token_accuracy_pct": {
+        "mean": 29.1067,
+        "std": 25.3167,
+        "ci95_low": 24.8827,
+        "ci95_high": 33.3307,
+        "n": 138
+      },
+      "exact_match_6axis": {
+        "pct": 0.72,
+        "ci95_low_pct": 0.13,
+        "ci95_high_pct": 3.99,
+        "k": 1,
+        "n": 138
+      },
+      "tol10_finger": {
+        "pct": 38.41,
+        "ci95_low_pct": 30.71,
+        "ci95_high_pct": 46.73,
+        "k": 53,
+        "n": 138
+      },
+      "tol15_finger": {
+        "pct": 39.86,
+        "ci95_low_pct": 32.07,
+        "ci95_high_pct": 48.19,
+        "k": 55,
+        "n": 138
+      },
+      "tol10_wrist": {
+        "pct": 68.12,
+        "ci95_low_pct": 59.94,
+        "ci95_high_pct": 75.31,
+        "k": 94,
+        "n": 138
+      },
+      "tol15_wrist": {
+        "pct": 68.84,
+        "ci95_low_pct": 60.69,
+        "ci95_high_pct": 75.97,
+        "k": 95,
+        "n": 138
+      },
+      "tol10_all6": {
+        "pct": 37.68,
+        "ci95_low_pct": 30.03,
+        "ci95_high_pct": 46.0,
+        "k": 52,
+        "n": 138
+      },
+      "tol15_all6": {
+        "pct": 39.86,
+        "ci95_low_pct": 32.07,
+        "ci95_high_pct": 48.19,
+        "k": 55,
+        "n": 138
+      },
+      "finger_mae_pct": {
+        "mean": 19.1881,
+        "std": 18.2302,
+        "ci95_low": 16.1465,
+        "ci95_high": 22.2298,
+        "n": 138
+      },
+      "wrist_mae_deg": {
+        "mean": 0.7831,
+        "std": 2.8792,
+        "ci95_low": 0.3028,
+        "ci95_high": 1.2635,
+        "n": 138
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 13.5204,
+          "std": 21.2488,
+          "ci95_low": 9.9752,
+          "ci95_high": 17.0657,
+          "n": 138
+        },
+        "index_pct": {
+          "mean": 17.4066,
+          "std": 30.0528,
+          "ci95_low": 12.3924,
+          "ci95_high": 22.4208,
+          "n": 138
+        },
+        "middle_pct": {
+          "mean": 17.0381,
+          "std": 28.0903,
+          "ci95_low": 12.3513,
+          "ci95_high": 21.7248,
+          "n": 138
+        },
+        "ring_pct": {
+          "mean": 26.1459,
+          "std": 35.8695,
+          "ci95_low": 20.1612,
+          "ci95_high": 32.1306,
+          "n": 138
+        },
+        "pinky_pct": {
+          "mean": 21.8295,
+          "std": 27.6468,
+          "ci95_low": 17.2167,
+          "ci95_high": 26.4423,
+          "n": 138
+        },
+        "wrist_deg": {
+          "mean": 0.7831,
+          "std": 2.8792,
+          "ci95_low": 0.3028,
+          "ci95_high": 1.2635,
+          "n": 138
+        }
+      },
+      "invalid_rates": {
+        "overall_invalid_rate_pct": 30.43,
+        "action_invalid_rate_pct": 30.43,
+        "kana_invalid_rate_pct": 0.0,
+        "short_token_rate_pct": 30.43,
+        "bad_token_rate_pct": 29.71
+      },
+      "latency_sec": {
+        "mean": 2.188,
+        "std": 0.0688,
+        "ci95_low": 2.1765,
+        "ci95_high": 2.1995,
+        "n": 138
+      }
+    },
+    "valid_only": {
+      "num_valid_kana": 138,
+      "num_valid_action": 96,
+      "num_valid_both": 96,
+      "character_accuracy": {
+        "pct": 56.52,
+        "ci95_low_pct": 48.19,
+        "ci95_high_pct": 64.51,
+        "k": 78,
+        "n": 138
+      },
+      "macro_f1_pct": 50.25,
+      "action_token_accuracy_pct": {
+        "mean": 38.7159,
+        "std": 22.7478,
+        "ci95_low": 34.1654,
+        "ci95_high": 43.2665,
+        "n": 96
+      },
+      "exact_match_6axis": {
+        "pct": 1.04,
+        "ci95_low_pct": 0.18,
+        "ci95_high_pct": 5.67,
+        "k": 1,
+        "n": 96
+      },
+      "tol10_finger": {
+        "pct": 55.21,
+        "ci95_low_pct": 45.25,
+        "ci95_high_pct": 64.76,
+        "k": 53,
+        "n": 96
+      },
+      "tol15_finger": {
+        "pct": 57.29,
+        "ci95_low_pct": 47.3,
+        "ci95_high_pct": 66.72,
+        "k": 55,
+        "n": 96
+      },
+      "tol10_wrist": {
+        "pct": 97.92,
+        "ci95_low_pct": 92.72,
+        "ci95_high_pct": 99.43,
+        "k": 94,
+        "n": 96
+      },
+      "tol15_wrist": {
+        "pct": 98.96,
+        "ci95_low_pct": 94.33,
+        "ci95_high_pct": 99.82,
+        "k": 95,
+        "n": 96
+      },
+      "tol10_all6": {
+        "pct": 54.17,
+        "ci95_low_pct": 44.23,
+        "ci95_high_pct": 63.78,
+        "k": 52,
+        "n": 96
+      },
+      "tol15_all6": {
+        "pct": 57.29,
+        "ci95_low_pct": 47.3,
+        "ci95_high_pct": 66.72,
+        "k": 55,
+        "n": 96
+      },
+      "finger_mae_pct": {
+        "mean": 11.7038,
+        "std": 14.8019,
+        "ci95_low": 8.7428,
+        "ci95_high": 14.6648,
+        "n": 96
+      },
+      "wrist_mae_deg": {
+        "mean": 0.3643,
+        "std": 2.3364,
+        "ci95_low": -0.1031,
+        "ci95_high": 0.8317,
+        "n": 96
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 5.5101,
+          "std": 8.3029,
+          "ci95_low": 3.8492,
+          "ci95_high": 7.1711,
+          "n": 96
+        },
+        "index_pct": {
+          "mean": 11.3516,
+          "std": 26.2874,
+          "ci95_low": 6.093,
+          "ci95_high": 16.6102,
+          "n": 96
+        },
+        "middle_pct": {
+          "mean": 9.3665,
+          "std": 22.5485,
+          "ci95_low": 4.8559,
+          "ci95_high": 13.8772,
+          "n": 96
+        },
+        "ring_pct": {
+          "mean": 18.9668,
+          "std": 36.5148,
+          "ci95_low": 11.6623,
+          "ci95_high": 26.2713,
+          "n": 96
+        },
+        "pinky_pct": {
+          "mean": 13.3237,
+          "std": 28.8547,
+          "ci95_low": 7.5515,
+          "ci95_high": 19.0958,
+          "n": 96
+        },
+        "wrist_deg": {
+          "mean": 0.3643,
+          "std": 2.3364,
+          "ci95_low": -0.1031,
+          "ci95_high": 0.8317,
+          "n": 96
+        }
+      }
+    },
+    "static": {
+      "overall": {
+        "num_samples": 123,
+        "character_accuracy": {
+          "pct": 56.91,
+          "ci95_low_pct": 48.08,
+          "ci95_high_pct": 65.32,
+          "k": 70,
+          "n": 123
+        },
+        "macro_f1_pct": 50.23,
+        "action_token_accuracy_pct": {
+          "mean": 32.5208,
+          "std": 24.6881,
+          "ci95_low": 28.1578,
+          "ci95_high": 36.8839,
+          "n": 123
+        },
+        "exact_match_6axis": {
+          "pct": 0.81,
+          "ci95_low_pct": 0.14,
+          "ci95_high_pct": 4.46,
+          "k": 1,
+          "n": 123
+        },
+        "tol10_finger": {
+          "pct": 41.46,
+          "ci95_low_pct": 33.14,
+          "ci95_high_pct": 50.3,
+          "k": 51,
+          "n": 123
+        },
+        "tol15_finger": {
+          "pct": 43.09,
+          "ci95_low_pct": 34.68,
+          "ci95_high_pct": 51.92,
+          "k": 53,
+          "n": 123
+        },
+        "tol10_wrist": {
+          "pct": 74.8,
+          "ci95_low_pct": 66.45,
+          "ci95_high_pct": 81.64,
+          "k": 92,
+          "n": 123
+        },
+        "tol15_wrist": {
+          "pct": 74.8,
+          "ci95_low_pct": 66.45,
+          "ci95_high_pct": 81.64,
+          "k": 92,
+          "n": 123
+        },
+        "tol10_all6": {
+          "pct": 41.46,
+          "ci95_low_pct": 33.14,
+          "ci95_high_pct": 50.3,
+          "k": 51,
+          "n": 123
+        },
+        "tol15_all6": {
+          "pct": 43.09,
+          "ci95_low_pct": 34.68,
+          "ci95_high_pct": 51.92,
+          "k": 53,
+          "n": 123
+        },
+        "finger_mae_pct": {
+          "mean": 18.4452,
+          "std": 18.3053,
+          "ci95_low": 15.2102,
+          "ci95_high": 21.6803,
+          "n": 123
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 123
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 12.8733,
+            "std": 21.0943,
+            "ci95_low": 9.1454,
+            "ci95_high": 16.6013,
+            "n": 123
+          },
+          "index_pct": {
+            "mean": 15.6859,
+            "std": 28.9429,
+            "ci95_low": 10.5709,
+            "ci95_high": 20.8009,
+            "n": 123
+          },
+          "middle_pct": {
+            "mean": 16.6124,
+            "std": 28.327,
+            "ci95_low": 11.6063,
+            "ci95_high": 21.6186,
+            "n": 123
+          },
+          "ring_pct": {
+            "mean": 26.1108,
+            "std": 36.9718,
+            "ci95_low": 19.5769,
+            "ci95_high": 32.6447,
+            "n": 123
+          },
+          "pinky_pct": {
+            "mean": 20.9434,
+            "std": 28.6134,
+            "ci95_low": 15.8867,
+            "ci95_high": 26.0002,
+            "n": 123
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 123
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 25.2,
+          "action_invalid_rate_pct": 25.2,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 25.2,
+          "bad_token_rate_pct": 24.39
+        },
+        "latency_sec": {
+          "mean": 2.1863,
+          "std": 0.0704,
+          "ci95_low": 2.1739,
+          "ci95_high": 2.1987,
+          "n": 123
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 123,
+        "num_valid_action": 92,
+        "num_valid_both": 92,
+        "character_accuracy": {
+          "pct": 56.91,
+          "ci95_low_pct": 48.08,
+          "ci95_high_pct": 65.32,
+          "k": 70,
+          "n": 123
+        },
+        "macro_f1_pct": 50.23,
+        "action_token_accuracy_pct": {
+          "mean": 40.218,
+          "std": 21.9812,
+          "ci95_low": 35.7263,
+          "ci95_high": 44.7098,
+          "n": 92
+        },
+        "exact_match_6axis": {
+          "pct": 1.09,
+          "ci95_low_pct": 0.19,
+          "ci95_high_pct": 5.9,
+          "k": 1,
+          "n": 92
+        },
+        "tol10_finger": {
+          "pct": 55.43,
+          "ci95_low_pct": 45.26,
+          "ci95_high_pct": 65.17,
+          "k": 51,
+          "n": 92
+        },
+        "tol15_finger": {
+          "pct": 57.61,
+          "ci95_low_pct": 47.41,
+          "ci95_high_pct": 67.2,
+          "k": 53,
+          "n": 92
+        },
+        "tol10_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 95.99,
+          "ci95_high_pct": 100.0,
+          "k": 92,
+          "n": 92
+        },
+        "tol15_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 95.99,
+          "ci95_high_pct": 100.0,
+          "k": 92,
+          "n": 92
+        },
+        "tol10_all6": {
+          "pct": 55.43,
+          "ci95_low_pct": 45.26,
+          "ci95_high_pct": 65.17,
+          "k": 51,
+          "n": 92
+        },
+        "tol15_all6": {
+          "pct": 57.61,
+          "ci95_low_pct": 47.41,
+          "ci95_high_pct": 67.2,
+          "k": 53,
+          "n": 92
+        },
+        "finger_mae_pct": {
+          "mean": 11.7715,
+          "std": 14.8904,
+          "ci95_low": 8.7287,
+          "ci95_high": 14.8142,
+          "n": 92
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 92
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 5.2227,
+            "std": 8.0459,
+            "ci95_low": 3.5785,
+            "ci95_high": 6.8668,
+            "n": 92
+          },
+          "index_pct": {
+            "mean": 11.7756,
+            "std": 26.7762,
+            "ci95_low": 6.304,
+            "ci95_high": 17.2471,
+            "n": 92
+          },
+          "middle_pct": {
+            "mean": 9.4202,
+            "std": 22.9196,
+            "ci95_low": 4.7368,
+            "ci95_high": 14.1037,
+            "n": 92
+          },
+          "ring_pct": {
+            "mean": 19.1021,
+            "std": 36.9511,
+            "ci95_low": 11.5514,
+            "ci95_high": 26.6529,
+            "n": 92
+          },
+          "pinky_pct": {
+            "mean": 13.3363,
+            "std": 29.1754,
+            "ci95_low": 7.3745,
+            "ci95_high": 19.2982,
+            "n": 92
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 92
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "overall": {
+        "num_samples": 15,
+        "character_accuracy": {
+          "pct": 53.33,
+          "ci95_low_pct": 30.12,
+          "ci95_high_pct": 75.19,
+          "k": 8,
+          "n": 15
+        },
+        "macro_f1_pct": 58.0,
+        "action_token_accuracy_pct": {
+          "mean": 1.1113,
+          "std": 4.3042,
+          "ci95_low": -1.2725,
+          "ci95_high": 3.4951,
+          "n": 15
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_finger": {
+          "pct": 13.33,
+          "ci95_low_pct": 3.74,
+          "ci95_high_pct": 37.88,
+          "k": 2,
+          "n": 15
+        },
+        "tol15_finger": {
+          "pct": 13.33,
+          "ci95_low_pct": 3.74,
+          "ci95_high_pct": 37.88,
+          "k": 2,
+          "n": 15
+        },
+        "tol10_wrist": {
+          "pct": 13.33,
+          "ci95_low_pct": 3.74,
+          "ci95_high_pct": 37.88,
+          "k": 2,
+          "n": 15
+        },
+        "tol15_wrist": {
+          "pct": 20.0,
+          "ci95_low_pct": 7.05,
+          "ci95_high_pct": 45.19,
+          "k": 3,
+          "n": 15
+        },
+        "tol10_all6": {
+          "pct": 6.67,
+          "ci95_low_pct": 1.19,
+          "ci95_high_pct": 29.82,
+          "k": 1,
+          "n": 15
+        },
+        "tol15_all6": {
+          "pct": 13.33,
+          "ci95_low_pct": 3.74,
+          "ci95_high_pct": 37.88,
+          "k": 2,
+          "n": 15
+        },
+        "finger_mae_pct": {
+          "mean": 25.2799,
+          "std": 16.9574,
+          "ci95_low": 15.8883,
+          "ci95_high": 34.6716,
+          "n": 15
+        },
+        "wrist_mae_deg": {
+          "mean": 7.2049,
+          "std": 5.6166,
+          "ci95_low": 4.0942,
+          "ci95_high": 10.3156,
+          "n": 15
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 18.8267,
+            "std": 22.5152,
+            "ci95_low": 6.3569,
+            "ci95_high": 31.2964,
+            "n": 15
+          },
+          "index_pct": {
+            "mean": 31.5164,
+            "std": 36.0405,
+            "ci95_low": 11.5558,
+            "ci95_high": 51.477,
+            "n": 15
+          },
+          "middle_pct": {
+            "mean": 20.5284,
+            "std": 26.7288,
+            "ci95_low": 5.725,
+            "ci95_high": 35.3318,
+            "n": 15
+          },
+          "ring_pct": {
+            "mean": 26.4336,
+            "std": 26.0531,
+            "ci95_low": 12.0044,
+            "ci95_high": 40.8628,
+            "n": 15
+          },
+          "pinky_pct": {
+            "mean": 29.0951,
+            "std": 16.7812,
+            "ci95_low": 19.8011,
+            "ci95_high": 38.3892,
+            "n": 15
+          },
+          "wrist_deg": {
+            "mean": 7.2049,
+            "std": 5.6166,
+            "ci95_low": 4.0942,
+            "ci95_high": 10.3156,
+            "n": 15
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 73.33,
+          "action_invalid_rate_pct": 73.33,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 73.33,
+          "bad_token_rate_pct": 73.33
+        },
+        "latency_sec": {
+          "mean": 2.2018,
+          "std": 0.0541,
+          "ci95_low": 2.1718,
+          "ci95_high": 2.2318,
+          "n": 15
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 15,
+        "num_valid_action": 4,
+        "num_valid_both": 4,
+        "character_accuracy": {
+          "pct": 53.33,
+          "ci95_low_pct": 30.12,
+          "ci95_high_pct": 75.19,
+          "k": 8,
+          "n": 15
+        },
+        "macro_f1_pct": 58.0,
+        "action_token_accuracy_pct": {
+          "mean": 4.1675,
+          "std": 8.335,
+          "ci95_low": -9.0935,
+          "ci95_high": 17.4285,
+          "n": 4
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 48.99,
+          "k": 0,
+          "n": 4
+        },
+        "tol10_finger": {
+          "pct": 50.0,
+          "ci95_low_pct": 15.0,
+          "ci95_high_pct": 85.0,
+          "k": 2,
+          "n": 4
+        },
+        "tol15_finger": {
+          "pct": 50.0,
+          "ci95_low_pct": 15.0,
+          "ci95_high_pct": 85.0,
+          "k": 2,
+          "n": 4
+        },
+        "tol10_wrist": {
+          "pct": 50.0,
+          "ci95_low_pct": 15.0,
+          "ci95_high_pct": 85.0,
+          "k": 2,
+          "n": 4
+        },
+        "tol15_wrist": {
+          "pct": 75.0,
+          "ci95_low_pct": 30.06,
+          "ci95_high_pct": 95.44,
+          "k": 3,
+          "n": 4
+        },
+        "tol10_all6": {
+          "pct": 25.0,
+          "ci95_low_pct": 4.56,
+          "ci95_high_pct": 69.94,
+          "k": 1,
+          "n": 4
+        },
+        "tol15_all6": {
+          "pct": 50.0,
+          "ci95_low_pct": 15.0,
+          "ci95_high_pct": 85.0,
+          "k": 2,
+          "n": 4
+        },
+        "finger_mae_pct": {
+          "mean": 10.148,
+          "std": 14.4591,
+          "ci95_low": -12.8564,
+          "ci95_high": 33.1524,
+          "n": 4
+        },
+        "wrist_mae_deg": {
+          "mean": 8.7435,
+          "std": 8.6708,
+          "ci95_low": -5.0518,
+          "ci95_high": 22.5388,
+          "n": 4
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 12.1225,
+            "std": 12.5915,
+            "ci95_low": -7.9105,
+            "ci95_high": 32.1555,
+            "n": 4
+          },
+          "index_pct": {
+            "mean": 1.6,
+            "std": 1.5244,
+            "ci95_low": -0.8253,
+            "ci95_high": 4.0253,
+            "n": 4
+          },
+          "middle_pct": {
+            "mean": 8.131,
+            "std": 12.8034,
+            "ci95_low": -12.2392,
+            "ci95_high": 28.5012,
+            "n": 4
+          },
+          "ring_pct": {
+            "mean": 15.8545,
+            "std": 28.1437,
+            "ci95_low": -28.9221,
+            "ci95_high": 60.6311,
+            "n": 4
+          },
+          "pinky_pct": {
+            "mean": 13.0318,
+            "std": 23.356,
+            "ci95_low": -24.1276,
+            "ci95_high": 50.1911,
+            "n": 4
+          },
+          "wrist_deg": {
+            "mean": 8.7435,
+            "std": 8.6708,
+            "ci95_low": -5.0518,
+            "ci95_high": 22.5388,
+            "n": 4
+          }
+        }
+      }
+    },
+    "per_character": {
+      "あ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 12.96,
+        "finger_mae_valid_only_pct": 0.18,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "い": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 39.34,
+        "finger_mae_valid_only_pct": 41.05,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "う": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 1.23,
+        "finger_mae_valid_only_pct": 1.23,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "え": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 1.93,
+        "finger_mae_valid_only_pct": 1.93,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "お": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 1.3,
+        "finger_mae_valid_only_pct": 1.3,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "か": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 6.11,
+        "finger_mae_valid_only_pct": 1.7,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "き": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 28.17,
+        "finger_mae_valid_only_pct": 1.3,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "く": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 1.26,
+        "finger_mae_valid_only_pct": 1.26,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "け": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 8.59,
+        "finger_mae_valid_only_pct": 8.59,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "こ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 25.94,
+        "finger_mae_valid_only_pct": 2.5,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "さ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 8.04,
+        "finger_mae_valid_only_pct": 0.74,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "し": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.74,
+        "finger_mae_valid_only_pct": 0.74,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "す": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 20.53,
+        "finger_mae_valid_only_pct": 0.48,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "せ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 28.17,
+        "finger_mae_valid_only_pct": 20.6,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "そ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 17.78,
+        "finger_mae_valid_only_pct": 17.78,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "た": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.5,
+        "finger_mae_valid_only_pct": 0.5,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ち": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 44.57,
+        "finger_mae_valid_only_pct": 45.95,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "つ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 34.65,
+        "finger_mae_valid_only_pct": 34.65,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "て": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 43.62,
+        "finger_mae_valid_only_pct": 43.62,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "と": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 18.86,
+        "finger_mae_valid_only_pct": 13.45,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "な": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 22.47,
+        "finger_mae_valid_only_pct": 1.44,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "に": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 3.03,
+        "finger_mae_valid_only_pct": 3.03,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ぬ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 21.81,
+        "finger_mae_valid_only_pct": 10.13,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ね": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 40.51,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "の": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 28.35,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 9.93,
+        "invalid_rate_pct": 100.0
+      },
+      "は": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 32.23,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "ひ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 4.6,
+        "finger_mae_valid_only_pct": 4.6,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ふ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 27.48,
+        "finger_mae_valid_only_pct": 19.98,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "へ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 15.07,
+        "finger_mae_valid_only_pct": 0.38,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ほ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 1.69,
+        "finger_mae_valid_only_pct": 1.69,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ま": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 23.73,
+        "finger_mae_valid_only_pct": 23.73,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "み": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 24.62,
+        "finger_mae_valid_only_pct": 24.62,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "む": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 2.39,
+        "finger_mae_valid_only_pct": 2.39,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "め": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 51.5,
+        "finger_mae_valid_only_pct": 53.49,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "も": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 32.49,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 1.13,
+        "invalid_rate_pct": 100.0
+      },
+      "や": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 14.9,
+        "finger_mae_valid_only_pct": 0.23,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ゆ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 20.97,
+        "finger_mae_valid_only_pct": 11.45,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "よ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 37.02,
+        "finger_mae_valid_only_pct": 37.02,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ら": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 2.25,
+        "finger_mae_valid_only_pct": 2.25,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "り": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 37.47,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 9.07,
+        "invalid_rate_pct": 100.0
+      },
+      "る": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 12.92,
+        "finger_mae_valid_only_pct": 12.92,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "れ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 14.89,
+        "finger_mae_valid_only_pct": 7.64,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ろ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 18.47,
+        "finger_mae_valid_only_pct": 11.12,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "わ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 19.4,
+        "finger_mae_valid_only_pct": 11.16,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "を": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 15.26,
+        "finger_mae_valid_only_pct": 2.09,
+        "wrist_mae_overall_deg": 4.63,
+        "invalid_rate_pct": 66.7
+      },
+      "ん": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 12.84,
+        "finger_mae_valid_only_pct": 12.84,
+        "wrist_mae_overall_deg": 11.26,
+        "invalid_rate_pct": 0.0
+      }
+    },
+    "condition": "3-shot",
+    "eval_mode": "sign_and_action",
+    "adapter_dir": "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+3shot+r16",
+    "stats_source_dir": "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+3shot+r16",
+    "evaluation_protocol": "free_generation (model.generate, do_sample=False, no teacher forcing)"
+  },
+  "5-shot": {
+    "num_samples": 138,
+    "overall": {
+      "num_samples": 138,
+      "character_accuracy": {
+        "pct": 67.39,
+        "ci95_low_pct": 59.19,
+        "ci95_high_pct": 74.65,
+        "k": 93,
+        "n": 138
+      },
+      "macro_f1_pct": 63.44,
+      "action_token_accuracy_pct": {
+        "mean": 35.6284,
+        "std": 28.6336,
+        "ci95_low": 30.851,
+        "ci95_high": 40.4058,
+        "n": 138
+      },
+      "exact_match_6axis": {
+        "pct": 2.17,
+        "ci95_low_pct": 0.74,
+        "ci95_high_pct": 6.2,
+        "k": 3,
+        "n": 138
+      },
+      "tol10_finger": {
+        "pct": 48.55,
+        "ci95_low_pct": 40.36,
+        "ci95_high_pct": 56.82,
+        "k": 67,
+        "n": 138
+      },
+      "tol15_finger": {
+        "pct": 49.28,
+        "ci95_low_pct": 41.07,
+        "ci95_high_pct": 57.52,
+        "k": 68,
+        "n": 138
+      },
+      "tol10_wrist": {
+        "pct": 75.36,
+        "ci95_low_pct": 67.55,
+        "ci95_high_pct": 81.8,
+        "k": 104,
+        "n": 138
+      },
+      "tol15_wrist": {
+        "pct": 75.36,
+        "ci95_low_pct": 67.55,
+        "ci95_high_pct": 81.8,
+        "k": 104,
+        "n": 138
+      },
+      "tol10_all6": {
+        "pct": 48.55,
+        "ci95_low_pct": 40.36,
+        "ci95_high_pct": 56.82,
+        "k": 67,
+        "n": 138
+      },
+      "tol15_all6": {
+        "pct": 49.28,
+        "ci95_low_pct": 41.07,
+        "ci95_high_pct": 57.52,
+        "k": 68,
+        "n": 138
+      },
+      "finger_mae_pct": {
+        "mean": 13.7033,
+        "std": 16.2416,
+        "ci95_low": 10.9934,
+        "ci95_high": 16.4131,
+        "n": 138
+      },
+      "wrist_mae_deg": {
+        "mean": 0.6059,
+        "std": 2.3312,
+        "ci95_low": 0.2169,
+        "ci95_high": 0.9948,
+        "n": 138
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 5.9818,
+          "std": 13.151,
+          "ci95_low": 3.7876,
+          "ci95_high": 8.176,
+          "n": 138
+        },
+        "index_pct": {
+          "mean": 11.5032,
+          "std": 25.2711,
+          "ci95_low": 7.2868,
+          "ci95_high": 15.7196,
+          "n": 138
+        },
+        "middle_pct": {
+          "mean": 16.5192,
+          "std": 30.4425,
+          "ci95_low": 11.4399,
+          "ci95_high": 21.5984,
+          "n": 138
+        },
+        "ring_pct": {
+          "mean": 15.6694,
+          "std": 30.6156,
+          "ci95_low": 10.5613,
+          "ci95_high": 20.7775,
+          "n": 138
+        },
+        "pinky_pct": {
+          "mean": 18.8429,
+          "std": 27.2803,
+          "ci95_low": 14.2912,
+          "ci95_high": 23.3945,
+          "n": 138
+        },
+        "wrist_deg": {
+          "mean": 0.6059,
+          "std": 2.3312,
+          "ci95_low": 0.2169,
+          "ci95_high": 0.9948,
+          "n": 138
+        }
+      },
+      "invalid_rates": {
+        "overall_invalid_rate_pct": 24.64,
+        "action_invalid_rate_pct": 24.64,
+        "kana_invalid_rate_pct": 0.0,
+        "short_token_rate_pct": 24.64,
+        "bad_token_rate_pct": 22.46
+      },
+      "latency_sec": {
+        "mean": 2.1999,
+        "std": 0.0661,
+        "ci95_low": 2.1888,
+        "ci95_high": 2.2109,
+        "n": 138
+      }
+    },
+    "valid_only": {
+      "num_valid_kana": 138,
+      "num_valid_action": 104,
+      "num_valid_both": 104,
+      "character_accuracy": {
+        "pct": 67.39,
+        "ci95_low_pct": 59.19,
+        "ci95_high_pct": 74.65,
+        "k": 93,
+        "n": 138
+      },
+      "macro_f1_pct": 63.44,
+      "action_token_accuracy_pct": {
+        "mean": 44.7121,
+        "std": 26.4039,
+        "ci95_low": 39.6374,
+        "ci95_high": 49.7868,
+        "n": 104
+      },
+      "exact_match_6axis": {
+        "pct": 2.88,
+        "ci95_low_pct": 0.99,
+        "ci95_high_pct": 8.14,
+        "k": 3,
+        "n": 104
+      },
+      "tol10_finger": {
+        "pct": 64.42,
+        "ci95_low_pct": 54.86,
+        "ci95_high_pct": 72.96,
+        "k": 67,
+        "n": 104
+      },
+      "tol15_finger": {
+        "pct": 65.38,
+        "ci95_low_pct": 55.84,
+        "ci95_high_pct": 73.83,
+        "k": 68,
+        "n": 104
+      },
+      "tol10_wrist": {
+        "pct": 100.0,
+        "ci95_low_pct": 96.44,
+        "ci95_high_pct": 100.0,
+        "k": 104,
+        "n": 104
+      },
+      "tol15_wrist": {
+        "pct": 100.0,
+        "ci95_low_pct": 96.44,
+        "ci95_high_pct": 100.0,
+        "k": 104,
+        "n": 104
+      },
+      "tol10_all6": {
+        "pct": 64.42,
+        "ci95_low_pct": 54.86,
+        "ci95_high_pct": 72.96,
+        "k": 67,
+        "n": 104
+      },
+      "tol15_all6": {
+        "pct": 65.38,
+        "ci95_low_pct": 55.84,
+        "ci95_high_pct": 73.83,
+        "k": 68,
+        "n": 104
+      },
+      "finger_mae_pct": {
+        "mean": 9.1496,
+        "std": 13.7638,
+        "ci95_low": 6.5042,
+        "ci95_high": 11.7949,
+        "n": 104
+      },
+      "wrist_mae_deg": {
+        "mean": 0.0626,
+        "std": 0.4507,
+        "ci95_low": -0.024,
+        "ci95_high": 0.1492,
+        "n": 104
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 3.5843,
+          "std": 5.6567,
+          "ci95_low": 2.4971,
+          "ci95_high": 4.6715,
+          "n": 104
+        },
+        "index_pct": {
+          "mean": 6.2962,
+          "std": 19.9511,
+          "ci95_low": 2.4617,
+          "ci95_high": 10.1307,
+          "n": 104
+        },
+        "middle_pct": {
+          "mean": 10.4893,
+          "std": 26.471,
+          "ci95_low": 5.4017,
+          "ci95_high": 15.5768,
+          "n": 104
+        },
+        "ring_pct": {
+          "mean": 13.191,
+          "std": 31.1332,
+          "ci95_low": 7.2074,
+          "ci95_high": 19.1746,
+          "n": 104
+        },
+        "pinky_pct": {
+          "mean": 12.1871,
+          "std": 27.2993,
+          "ci95_low": 6.9403,
+          "ci95_high": 17.4338,
+          "n": 104
+        },
+        "wrist_deg": {
+          "mean": 0.0626,
+          "std": 0.4507,
+          "ci95_low": -0.024,
+          "ci95_high": 0.1492,
+          "n": 104
+        }
+      }
+    },
+    "static": {
+      "overall": {
+        "num_samples": 123,
+        "character_accuracy": {
+          "pct": 69.92,
+          "ci95_low_pct": 61.31,
+          "ci95_high_pct": 77.32,
+          "k": 86,
+          "n": 123
+        },
+        "macro_f1_pct": 66.25,
+        "action_token_accuracy_pct": {
+          "mean": 39.7023,
+          "std": 27.6189,
+          "ci95_low": 34.8213,
+          "ci95_high": 44.5833,
+          "n": 123
+        },
+        "exact_match_6axis": {
+          "pct": 2.44,
+          "ci95_low_pct": 0.83,
+          "ci95_high_pct": 6.93,
+          "k": 3,
+          "n": 123
+        },
+        "tol10_finger": {
+          "pct": 54.47,
+          "ci95_low_pct": 45.67,
+          "ci95_high_pct": 63.0,
+          "k": 67,
+          "n": 123
+        },
+        "tol15_finger": {
+          "pct": 55.28,
+          "ci95_low_pct": 46.47,
+          "ci95_high_pct": 63.78,
+          "k": 68,
+          "n": 123
+        },
+        "tol10_wrist": {
+          "pct": 82.11,
+          "ci95_low_pct": 74.4,
+          "ci95_high_pct": 87.88,
+          "k": 101,
+          "n": 123
+        },
+        "tol15_wrist": {
+          "pct": 82.11,
+          "ci95_low_pct": 74.4,
+          "ci95_high_pct": 87.88,
+          "k": 101,
+          "n": 123
+        },
+        "tol10_all6": {
+          "pct": 54.47,
+          "ci95_low_pct": 45.67,
+          "ci95_high_pct": 63.0,
+          "k": 67,
+          "n": 123
+        },
+        "tol15_all6": {
+          "pct": 55.28,
+          "ci95_low_pct": 46.47,
+          "ci95_high_pct": 63.78,
+          "k": 68,
+          "n": 123
+        },
+        "finger_mae_pct": {
+          "mean": 12.886,
+          "std": 16.5688,
+          "ci95_low": 9.9578,
+          "ci95_high": 15.8141,
+          "n": 123
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 123
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 5.7605,
+            "std": 11.5422,
+            "ci95_low": 3.7206,
+            "ci95_high": 7.8003,
+            "n": 123
+          },
+          "index_pct": {
+            "mean": 11.3499,
+            "std": 25.5202,
+            "ci95_low": 6.8398,
+            "ci95_high": 15.86,
+            "n": 123
+          },
+          "middle_pct": {
+            "mean": 13.4757,
+            "std": 28.9207,
+            "ci95_low": 8.3646,
+            "ci95_high": 18.5867,
+            "n": 123
+          },
+          "ring_pct": {
+            "mean": 15.381,
+            "std": 31.598,
+            "ci95_low": 9.7968,
+            "ci95_high": 20.9653,
+            "n": 123
+          },
+          "pinky_pct": {
+            "mean": 18.4627,
+            "std": 28.2364,
+            "ci95_low": 13.4725,
+            "ci95_high": 23.4528,
+            "n": 123
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 123
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 17.89,
+          "action_invalid_rate_pct": 17.89,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 17.89,
+          "bad_token_rate_pct": 16.26
+        },
+        "latency_sec": {
+          "mean": 2.2003,
+          "std": 0.0691,
+          "ci95_low": 2.1881,
+          "ci95_high": 2.2125,
+          "n": 123
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 123,
+        "num_valid_action": 101,
+        "num_valid_both": 101,
+        "character_accuracy": {
+          "pct": 69.92,
+          "ci95_low_pct": 61.31,
+          "ci95_high_pct": 77.32,
+          "k": 86,
+          "n": 123
+        },
+        "macro_f1_pct": 66.25,
+        "action_token_accuracy_pct": {
+          "mean": 46.0402,
+          "std": 25.6188,
+          "ci95_low": 41.0438,
+          "ci95_high": 51.0366,
+          "n": 101
+        },
+        "exact_match_6axis": {
+          "pct": 2.97,
+          "ci95_low_pct": 1.02,
+          "ci95_high_pct": 8.37,
+          "k": 3,
+          "n": 101
+        },
+        "tol10_finger": {
+          "pct": 66.34,
+          "ci95_low_pct": 56.67,
+          "ci95_high_pct": 74.8,
+          "k": 67,
+          "n": 101
+        },
+        "tol15_finger": {
+          "pct": 67.33,
+          "ci95_low_pct": 57.69,
+          "ci95_high_pct": 75.69,
+          "k": 68,
+          "n": 101
+        },
+        "tol10_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 96.34,
+          "ci95_high_pct": 100.0,
+          "k": 101,
+          "n": 101
+        },
+        "tol15_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 96.34,
+          "ci95_high_pct": 100.0,
+          "k": 101,
+          "n": 101
+        },
+        "tol10_all6": {
+          "pct": 66.34,
+          "ci95_low_pct": 56.67,
+          "ci95_high_pct": 74.8,
+          "k": 67,
+          "n": 101
+        },
+        "tol15_all6": {
+          "pct": 67.33,
+          "ci95_low_pct": 57.69,
+          "ci95_high_pct": 75.69,
+          "k": 68,
+          "n": 101
+        },
+        "finger_mae_pct": {
+          "mean": 8.8645,
+          "std": 13.866,
+          "ci95_low": 6.1602,
+          "ci95_high": 11.5687,
+          "n": 101
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 101
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 3.6389,
+            "std": 5.7307,
+            "ci95_low": 2.5213,
+            "ci95_high": 4.7566,
+            "n": 101
+          },
+          "index_pct": {
+            "mean": 6.3439,
+            "std": 20.2458,
+            "ci95_low": 2.3954,
+            "ci95_high": 10.2924,
+            "n": 101
+          },
+          "middle_pct": {
+            "mean": 8.3641,
+            "std": 23.7399,
+            "ci95_low": 3.7341,
+            "ci95_high": 12.994,
+            "n": 101
+          },
+          "ring_pct": {
+            "mean": 13.503,
+            "std": 31.5406,
+            "ci95_low": 7.3517,
+            "ci95_high": 19.6543,
+            "n": 101
+          },
+          "pinky_pct": {
+            "mean": 12.4724,
+            "std": 27.6519,
+            "ci95_low": 7.0796,
+            "ci95_high": 17.8653,
+            "n": 101
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 101
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "overall": {
+        "num_samples": 15,
+        "character_accuracy": {
+          "pct": 46.67,
+          "ci95_low_pct": 24.81,
+          "ci95_high_pct": 69.88,
+          "k": 7,
+          "n": 15
+        },
+        "macro_f1_pct": 44.89,
+        "action_token_accuracy_pct": {
+          "mean": 2.2227,
+          "std": 5.8656,
+          "ci95_low": -1.0259,
+          "ci95_high": 5.4713,
+          "n": 15
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_wrist": {
+          "pct": 20.0,
+          "ci95_low_pct": 7.05,
+          "ci95_high_pct": 45.19,
+          "k": 3,
+          "n": 15
+        },
+        "tol15_wrist": {
+          "pct": 20.0,
+          "ci95_low_pct": 7.05,
+          "ci95_high_pct": 45.19,
+          "k": 3,
+          "n": 15
+        },
+        "tol10_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol15_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "finger_mae_pct": {
+          "mean": 20.4054,
+          "std": 11.622,
+          "ci95_low": 13.9687,
+          "ci95_high": 26.8421,
+          "n": 15
+        },
+        "wrist_mae_deg": {
+          "mean": 5.5741,
+          "std": 4.8485,
+          "ci95_low": 2.8888,
+          "ci95_high": 8.2594,
+          "n": 15
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 7.7966,
+            "std": 22.9679,
+            "ci95_low": -4.9238,
+            "ci95_high": 20.517,
+            "n": 15
+          },
+          "index_pct": {
+            "mean": 12.7598,
+            "std": 23.918,
+            "ci95_low": -0.4869,
+            "ci95_high": 26.0065,
+            "n": 15
+          },
+          "middle_pct": {
+            "mean": 41.4761,
+            "std": 32.117,
+            "ci95_low": 23.6885,
+            "ci95_high": 59.2636,
+            "n": 15
+          },
+          "ring_pct": {
+            "mean": 18.0341,
+            "std": 21.5619,
+            "ci95_low": 6.0923,
+            "ci95_high": 29.9758,
+            "n": 15
+          },
+          "pinky_pct": {
+            "mean": 21.9605,
+            "std": 17.9765,
+            "ci95_low": 12.0044,
+            "ci95_high": 31.9165,
+            "n": 15
+          },
+          "wrist_deg": {
+            "mean": 5.5741,
+            "std": 4.8485,
+            "ci95_low": 2.8888,
+            "ci95_high": 8.2594,
+            "n": 15
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 80.0,
+          "action_invalid_rate_pct": 80.0,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 80.0,
+          "bad_token_rate_pct": 73.33
+        },
+        "latency_sec": {
+          "mean": 2.1961,
+          "std": 0.034,
+          "ci95_low": 2.1773,
+          "ci95_high": 2.2149,
+          "n": 15
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 15,
+        "num_valid_action": 3,
+        "num_valid_both": 3,
+        "character_accuracy": {
+          "pct": 46.67,
+          "ci95_low_pct": 24.81,
+          "ci95_high_pct": 69.88,
+          "k": 7,
+          "n": 15
+        },
+        "macro_f1_pct": 44.89,
+        "action_token_accuracy_pct": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 3
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 56.15,
+          "k": 0,
+          "n": 3
+        },
+        "tol10_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 56.15,
+          "k": 0,
+          "n": 3
+        },
+        "tol15_finger": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 56.15,
+          "k": 0,
+          "n": 3
+        },
+        "tol10_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 43.85,
+          "ci95_high_pct": 100.0,
+          "k": 3,
+          "n": 3
+        },
+        "tol15_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 43.85,
+          "ci95_high_pct": 100.0,
+          "k": 3,
+          "n": 3
+        },
+        "tol10_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 56.15,
+          "k": 0,
+          "n": 3
+        },
+        "tol15_all6": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 56.15,
+          "k": 0,
+          "n": 3
+        },
+        "finger_mae_pct": {
+          "mean": 18.748,
+          "std": 0.794,
+          "ci95_low": 16.7754,
+          "ci95_high": 20.7206,
+          "n": 3
+        },
+        "wrist_mae_deg": {
+          "mean": 2.1707,
+          "std": 1.8964,
+          "ci95_low": -2.5408,
+          "ci95_high": 6.8821,
+          "n": 3
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 1.7457,
+            "std": 0.8159,
+            "ci95_low": -0.2814,
+            "ci95_high": 3.7727,
+            "n": 3
+          },
+          "index_pct": {
+            "mean": 4.691,
+            "std": 0.9164,
+            "ci95_low": 2.4144,
+            "ci95_high": 6.9676,
+            "n": 3
+          },
+          "middle_pct": {
+            "mean": 82.038,
+            "std": 0.8911,
+            "ci95_low": 79.8242,
+            "ci95_high": 84.2518,
+            "n": 3
+          },
+          "ring_pct": {
+            "mean": 2.6863,
+            "std": 2.6278,
+            "ci95_low": -3.8421,
+            "ci95_high": 9.2148,
+            "n": 3
+          },
+          "pinky_pct": {
+            "mean": 2.5793,
+            "std": 2.561,
+            "ci95_low": -3.783,
+            "ci95_high": 8.9417,
+            "n": 3
+          },
+          "wrist_deg": {
+            "mean": 2.1707,
+            "std": 1.8964,
+            "ci95_low": -2.5408,
+            "ci95_high": 6.8821,
+            "n": 3
+          }
+        }
+      }
+    },
+    "per_character": {
+      "あ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.43,
+        "finger_mae_valid_only_pct": 0.43,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "い": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 26.12,
+        "finger_mae_valid_only_pct": 26.12,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "う": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 14.01,
+        "finger_mae_valid_only_pct": 14.01,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "え": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 23.76,
+        "finger_mae_valid_only_pct": 1.97,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "お": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 10.09,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "か": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 5.02,
+        "finger_mae_valid_only_pct": 1.06,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "き": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 6.82,
+        "finger_mae_valid_only_pct": 6.82,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "く": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.7,
+        "finger_mae_valid_only_pct": 0.7,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "け": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 34.66,
+        "finger_mae_valid_only_pct": 45.83,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "こ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 3.26,
+        "finger_mae_valid_only_pct": 3.26,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "さ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 2.31,
+        "finger_mae_valid_only_pct": 2.31,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "し": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.71,
+        "finger_mae_valid_only_pct": 0.71,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "す": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 13.54,
+        "finger_mae_valid_only_pct": 13.54,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "せ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.24,
+        "finger_mae_valid_only_pct": 0.24,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "そ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 11.17,
+        "finger_mae_valid_only_pct": 11.17,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "た": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.74,
+        "finger_mae_valid_only_pct": 0.74,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ち": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 12.69,
+        "finger_mae_valid_only_pct": 4.93,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "つ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 9.87,
+        "finger_mae_valid_only_pct": 9.87,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "て": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 14.42,
+        "finger_mae_valid_only_pct": 14.42,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "と": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 23.89,
+        "finger_mae_valid_only_pct": 20.81,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "な": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 23.21,
+        "finger_mae_valid_only_pct": 12.51,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "に": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 30.68,
+        "finger_mae_valid_only_pct": 30.68,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ぬ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 35.13,
+        "finger_mae_valid_only_pct": 28.63,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "ね": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 30.05,
+        "finger_mae_valid_only_pct": 20.27,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "の": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 19.89,
+        "finger_mae_valid_only_pct": 18.32,
+        "wrist_mae_overall_deg": 6.78,
+        "invalid_rate_pct": 33.3
+      },
+      "は": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 20.81,
+        "finger_mae_valid_only_pct": 7.44,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ひ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 13.83,
+        "finger_mae_valid_only_pct": 1.01,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ふ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 13.41,
+        "finger_mae_valid_only_pct": 13.41,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "へ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 14.97,
+        "finger_mae_valid_only_pct": 0.85,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "ほ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 1.82,
+        "finger_mae_valid_only_pct": 1.82,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ま": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 19.26,
+        "finger_mae_valid_only_pct": 19.26,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "み": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 9.4,
+        "finger_mae_valid_only_pct": 9.4,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "む": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 18.05,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "め": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 33.3,
+        "finger_mae_overall_pct": 38.02,
+        "finger_mae_valid_only_pct": 38.02,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "も": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 33.28,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 1.13,
+        "invalid_rate_pct": 100.0
+      },
+      "や": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 0.3,
+        "finger_mae_valid_only_pct": 0.3,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ゆ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.55,
+        "finger_mae_valid_only_pct": 0.55,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "よ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 5.44,
+        "finger_mae_valid_only_pct": 5.44,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ら": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 0.61,
+        "finger_mae_valid_only_pct": 0.61,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "り": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 10.16,
+        "finger_mae_valid_only_pct": 19.6,
+        "wrist_mae_overall_deg": 5.22,
+        "invalid_rate_pct": 66.7
+      },
+      "る": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.15,
+        "finger_mae_valid_only_pct": 0.15,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "れ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 26.71,
+        "finger_mae_valid_only_pct": 0.27,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 66.7
+      },
+      "ろ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 11.09,
+        "finger_mae_valid_only_pct": 2.89,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 33.3
+      },
+      "わ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.42,
+        "finger_mae_valid_only_pct": 0.42,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "を": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 23.76,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 6.03,
+        "invalid_rate_pct": 100.0
+      },
+      "ん": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 14.94,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 8.7,
+        "invalid_rate_pct": 100.0
+      }
+    },
+    "condition": "5-shot",
+    "eval_mode": "sign_and_action",
+    "adapter_dir": "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+5shot+r16",
+    "stats_source_dir": "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+5shot+r16",
+    "evaluation_protocol": "free_generation (model.generate, do_sample=False, no teacher forcing)"
+  },
+  "all": {
+    "num_samples": 138,
+    "overall": {
+      "num_samples": 138,
+      "character_accuracy": {
+        "pct": 97.1,
+        "ci95_low_pct": 92.78,
+        "ci95_high_pct": 98.87,
+        "k": 134,
+        "n": 138
+      },
+      "macro_f1_pct": 96.36,
+      "action_token_accuracy_pct": {
+        "mean": 49.8795,
+        "std": 29.1462,
+        "ci95_low": 45.0166,
+        "ci95_high": 54.7424,
+        "n": 138
+      },
+      "exact_match_6axis": {
+        "pct": 5.8,
+        "ci95_low_pct": 2.97,
+        "ci95_high_pct": 11.02,
+        "k": 8,
+        "n": 138
+      },
+      "tol10_finger": {
+        "pct": 71.01,
+        "ci95_low_pct": 62.96,
+        "ci95_high_pct": 77.93,
+        "k": 98,
+        "n": 138
+      },
+      "tol15_finger": {
+        "pct": 73.91,
+        "ci95_low_pct": 66.01,
+        "ci95_high_pct": 80.52,
+        "k": 102,
+        "n": 138
+      },
+      "tol10_wrist": {
+        "pct": 95.65,
+        "ci95_low_pct": 90.84,
+        "ci95_high_pct": 97.99,
+        "k": 132,
+        "n": 138
+      },
+      "tol15_wrist": {
+        "pct": 96.38,
+        "ci95_low_pct": 91.8,
+        "ci95_high_pct": 98.44,
+        "k": 133,
+        "n": 138
+      },
+      "tol10_all6": {
+        "pct": 70.29,
+        "ci95_low_pct": 62.2,
+        "ci95_high_pct": 77.28,
+        "k": 97,
+        "n": 138
+      },
+      "tol15_all6": {
+        "pct": 73.19,
+        "ci95_low_pct": 65.24,
+        "ci95_high_pct": 79.88,
+        "k": 101,
+        "n": 138
+      },
+      "finger_mae_pct": {
+        "mean": 4.2288,
+        "std": 7.6164,
+        "ci95_low": 2.9581,
+        "ci95_high": 5.4996,
+        "n": 138
+      },
+      "wrist_mae_deg": {
+        "mean": 0.5082,
+        "std": 2.0081,
+        "ci95_low": 0.1731,
+        "ci95_high": 0.8432,
+        "n": 138
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 2.5043,
+          "std": 5.625,
+          "ci95_low": 1.5658,
+          "ci95_high": 3.4428,
+          "n": 138
+        },
+        "index_pct": {
+          "mean": 3.4867,
+          "std": 13.0305,
+          "ci95_low": 1.3126,
+          "ci95_high": 5.6607,
+          "n": 138
+        },
+        "middle_pct": {
+          "mean": 2.6807,
+          "std": 10.1036,
+          "ci95_low": 0.995,
+          "ci95_high": 4.3665,
+          "n": 138
+        },
+        "ring_pct": {
+          "mean": 6.1435,
+          "std": 20.0093,
+          "ci95_low": 2.8051,
+          "ci95_high": 9.482,
+          "n": 138
+        },
+        "pinky_pct": {
+          "mean": 6.3289,
+          "std": 18.084,
+          "ci95_low": 3.3116,
+          "ci95_high": 9.3461,
+          "n": 138
+        },
+        "wrist_deg": {
+          "mean": 0.5082,
+          "std": 2.0081,
+          "ci95_low": 0.1731,
+          "ci95_high": 0.8432,
+          "n": 138
+        }
+      },
+      "invalid_rates": {
+        "overall_invalid_rate_pct": 2.9,
+        "action_invalid_rate_pct": 2.9,
+        "kana_invalid_rate_pct": 0.0,
+        "short_token_rate_pct": 2.9,
+        "bad_token_rate_pct": 2.9
+      },
+      "latency_sec": {
+        "mean": 2.2213,
+        "std": 0.0269,
+        "ci95_low": 2.2168,
+        "ci95_high": 2.2257,
+        "n": 138
+      }
+    },
+    "valid_only": {
+      "num_valid_kana": 138,
+      "num_valid_action": 134,
+      "num_valid_both": 134,
+      "character_accuracy": {
+        "pct": 97.1,
+        "ci95_low_pct": 92.78,
+        "ci95_high_pct": 98.87,
+        "k": 134,
+        "n": 138
+      },
+      "macro_f1_pct": 96.36,
+      "action_token_accuracy_pct": {
+        "mean": 51.1196,
+        "std": 28.627,
+        "ci95_low": 46.2726,
+        "ci95_high": 55.9667,
+        "n": 134
+      },
+      "exact_match_6axis": {
+        "pct": 5.97,
+        "ci95_low_pct": 3.06,
+        "ci95_high_pct": 11.34,
+        "k": 8,
+        "n": 134
+      },
+      "tol10_finger": {
+        "pct": 73.13,
+        "ci95_low_pct": 65.06,
+        "ci95_high_pct": 79.92,
+        "k": 98,
+        "n": 134
+      },
+      "tol15_finger": {
+        "pct": 76.12,
+        "ci95_low_pct": 68.24,
+        "ci95_high_pct": 82.55,
+        "k": 102,
+        "n": 134
+      },
+      "tol10_wrist": {
+        "pct": 98.51,
+        "ci95_low_pct": 94.72,
+        "ci95_high_pct": 99.59,
+        "k": 132,
+        "n": 134
+      },
+      "tol15_wrist": {
+        "pct": 99.25,
+        "ci95_low_pct": 95.89,
+        "ci95_high_pct": 99.87,
+        "k": 133,
+        "n": 134
+      },
+      "tol10_all6": {
+        "pct": 72.39,
+        "ci95_low_pct": 64.27,
+        "ci95_high_pct": 79.25,
+        "k": 97,
+        "n": 134
+      },
+      "tol15_all6": {
+        "pct": 75.37,
+        "ci95_low_pct": 67.44,
+        "ci95_high_pct": 81.89,
+        "k": 101,
+        "n": 134
+      },
+      "finger_mae_pct": {
+        "mean": 4.1701,
+        "std": 7.7195,
+        "ci95_low": 2.863,
+        "ci95_high": 5.4772,
+        "n": 134
+      },
+      "wrist_mae_deg": {
+        "mean": 0.5009,
+        "std": 2.0251,
+        "ci95_low": 0.1581,
+        "ci95_high": 0.8438,
+        "n": 134
+      },
+      "per_axis_mae": {
+        "thumb_pct": {
+          "mean": 2.5353,
+          "std": 5.6944,
+          "ci95_low": 1.5711,
+          "ci95_high": 3.4995,
+          "n": 134
+        },
+        "index_pct": {
+          "mean": 3.5452,
+          "std": 13.2204,
+          "ci95_low": 1.3067,
+          "ci95_high": 5.7836,
+          "n": 134
+        },
+        "middle_pct": {
+          "mean": 2.6977,
+          "std": 10.2519,
+          "ci95_low": 0.9618,
+          "ci95_high": 4.4335,
+          "n": 134
+        },
+        "ring_pct": {
+          "mean": 6.2245,
+          "std": 20.2935,
+          "ci95_low": 2.7884,
+          "ci95_high": 9.6605,
+          "n": 134
+        },
+        "pinky_pct": {
+          "mean": 5.8477,
+          "std": 17.9989,
+          "ci95_low": 2.8002,
+          "ci95_high": 8.8953,
+          "n": 134
+        },
+        "wrist_deg": {
+          "mean": 0.5009,
+          "std": 2.0251,
+          "ci95_low": 0.1581,
+          "ci95_high": 0.8438,
+          "n": 134
+        }
+      }
+    },
+    "static": {
+      "overall": {
+        "num_samples": 123,
+        "character_accuracy": {
+          "pct": 97.56,
+          "ci95_low_pct": 93.07,
+          "ci95_high_pct": 99.17,
+          "k": 120,
+          "n": 123
+        },
+        "macro_f1_pct": 96.75,
+        "action_token_accuracy_pct": {
+          "mean": 54.8784,
+          "std": 26.4577,
+          "ci95_low": 50.2026,
+          "ci95_high": 59.5542,
+          "n": 123
+        },
+        "exact_match_6axis": {
+          "pct": 6.5,
+          "ci95_low_pct": 3.33,
+          "ci95_high_pct": 12.31,
+          "k": 8,
+          "n": 123
+        },
+        "tol10_finger": {
+          "pct": 72.36,
+          "ci95_low_pct": 63.87,
+          "ci95_high_pct": 79.49,
+          "k": 89,
+          "n": 123
+        },
+        "tol15_finger": {
+          "pct": 72.36,
+          "ci95_low_pct": 63.87,
+          "ci95_high_pct": 79.49,
+          "k": 89,
+          "n": 123
+        },
+        "tol10_wrist": {
+          "pct": 97.56,
+          "ci95_low_pct": 93.07,
+          "ci95_high_pct": 99.17,
+          "k": 120,
+          "n": 123
+        },
+        "tol15_wrist": {
+          "pct": 97.56,
+          "ci95_low_pct": 93.07,
+          "ci95_high_pct": 99.17,
+          "k": 120,
+          "n": 123
+        },
+        "tol10_all6": {
+          "pct": 72.36,
+          "ci95_low_pct": 63.87,
+          "ci95_high_pct": 79.49,
+          "k": 89,
+          "n": 123
+        },
+        "tol15_all6": {
+          "pct": 72.36,
+          "ci95_low_pct": 63.87,
+          "ci95_high_pct": 79.49,
+          "k": 89,
+          "n": 123
+        },
+        "finger_mae_pct": {
+          "mean": 4.3065,
+          "std": 7.9043,
+          "ci95_low": 2.9096,
+          "ci95_high": 5.7034,
+          "n": 123
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 123
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 2.6207,
+            "std": 5.9363,
+            "ci95_low": 1.5716,
+            "ci95_high": 3.6698,
+            "n": 123
+          },
+          "index_pct": {
+            "mean": 3.7963,
+            "std": 13.7717,
+            "ci95_low": 1.3624,
+            "ci95_high": 6.2301,
+            "n": 123
+          },
+          "middle_pct": {
+            "mean": 2.1457,
+            "std": 7.8141,
+            "ci95_low": 0.7647,
+            "ci95_high": 3.5266,
+            "n": 123
+          },
+          "ring_pct": {
+            "mean": 6.4661,
+            "std": 21.1269,
+            "ci95_low": 2.7324,
+            "ci95_high": 10.1998,
+            "n": 123
+          },
+          "pinky_pct": {
+            "mean": 6.5037,
+            "std": 19.0713,
+            "ci95_low": 3.1333,
+            "ci95_high": 9.8741,
+            "n": 123
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 123
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 2.44,
+          "action_invalid_rate_pct": 2.44,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 2.44,
+          "bad_token_rate_pct": 2.44
+        },
+        "latency_sec": {
+          "mean": 2.2193,
+          "std": 0.0257,
+          "ci95_low": 2.2147,
+          "ci95_high": 2.2238,
+          "n": 123
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 123,
+        "num_valid_action": 120,
+        "num_valid_both": 120,
+        "character_accuracy": {
+          "pct": 97.56,
+          "ci95_low_pct": 93.07,
+          "ci95_high_pct": 99.17,
+          "k": 120,
+          "n": 123
+        },
+        "macro_f1_pct": 96.75,
+        "action_token_accuracy_pct": {
+          "mean": 55.9725,
+          "std": 25.8187,
+          "ci95_low": 51.3529,
+          "ci95_high": 60.5921,
+          "n": 120
+        },
+        "exact_match_6axis": {
+          "pct": 6.67,
+          "ci95_low_pct": 3.42,
+          "ci95_high_pct": 12.61,
+          "k": 8,
+          "n": 120
+        },
+        "tol10_finger": {
+          "pct": 74.17,
+          "ci95_low_pct": 65.67,
+          "ci95_high_pct": 81.16,
+          "k": 89,
+          "n": 120
+        },
+        "tol15_finger": {
+          "pct": 74.17,
+          "ci95_low_pct": 65.67,
+          "ci95_high_pct": 81.16,
+          "k": 89,
+          "n": 120
+        },
+        "tol10_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 96.9,
+          "ci95_high_pct": 100.0,
+          "k": 120,
+          "n": 120
+        },
+        "tol15_wrist": {
+          "pct": 100.0,
+          "ci95_low_pct": 96.9,
+          "ci95_high_pct": 100.0,
+          "k": 120,
+          "n": 120
+        },
+        "tol10_all6": {
+          "pct": 74.17,
+          "ci95_low_pct": 65.67,
+          "ci95_high_pct": 81.16,
+          "k": 89,
+          "n": 120
+        },
+        "tol15_all6": {
+          "pct": 74.17,
+          "ci95_low_pct": 65.67,
+          "ci95_high_pct": 81.16,
+          "k": 89,
+          "n": 120
+        },
+        "finger_mae_pct": {
+          "mean": 4.2426,
+          "std": 7.9925,
+          "ci95_low": 2.8126,
+          "ci95_high": 5.6727,
+          "n": 120
+        },
+        "wrist_mae_deg": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0,
+          "n": 120
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 2.6798,
+            "std": 5.9986,
+            "ci95_low": 1.6065,
+            "ci95_high": 3.7531,
+            "n": 120
+          },
+          "index_pct": {
+            "mean": 3.8556,
+            "std": 13.939,
+            "ci95_low": 1.3616,
+            "ci95_high": 6.3496,
+            "n": 120
+          },
+          "middle_pct": {
+            "mean": 2.1627,
+            "std": 7.911,
+            "ci95_low": 0.7473,
+            "ci95_high": 3.5782,
+            "n": 120
+          },
+          "ring_pct": {
+            "mean": 6.5918,
+            "std": 21.3763,
+            "ci95_low": 2.7671,
+            "ci95_high": 10.4165,
+            "n": 120
+          },
+          "pinky_pct": {
+            "mean": 5.9229,
+            "std": 18.9437,
+            "ci95_low": 2.5335,
+            "ci95_high": 9.3124,
+            "n": 120
+          },
+          "wrist_deg": {
+            "mean": 0.0,
+            "std": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 0.0,
+            "n": 120
+          }
+        }
+      }
+    },
+    "dynamic": {
+      "overall": {
+        "num_samples": 15,
+        "character_accuracy": {
+          "pct": 93.33,
+          "ci95_low_pct": 70.18,
+          "ci95_high_pct": 98.81,
+          "k": 14,
+          "n": 15
+        },
+        "macro_f1_pct": 93.14,
+        "action_token_accuracy_pct": {
+          "mean": 8.8887,
+          "std": 13.8958,
+          "ci95_low": 1.1926,
+          "ci95_high": 16.5847,
+          "n": 15
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 20.39,
+          "k": 0,
+          "n": 15
+        },
+        "tol10_finger": {
+          "pct": 60.0,
+          "ci95_low_pct": 35.75,
+          "ci95_high_pct": 80.18,
+          "k": 9,
+          "n": 15
+        },
+        "tol15_finger": {
+          "pct": 86.67,
+          "ci95_low_pct": 62.12,
+          "ci95_high_pct": 96.26,
+          "k": 13,
+          "n": 15
+        },
+        "tol10_wrist": {
+          "pct": 80.0,
+          "ci95_low_pct": 54.81,
+          "ci95_high_pct": 92.95,
+          "k": 12,
+          "n": 15
+        },
+        "tol15_wrist": {
+          "pct": 86.67,
+          "ci95_low_pct": 62.12,
+          "ci95_high_pct": 96.26,
+          "k": 13,
+          "n": 15
+        },
+        "tol10_all6": {
+          "pct": 53.33,
+          "ci95_low_pct": 30.12,
+          "ci95_high_pct": 75.19,
+          "k": 8,
+          "n": 15
+        },
+        "tol15_all6": {
+          "pct": 80.0,
+          "ci95_low_pct": 54.81,
+          "ci95_high_pct": 92.95,
+          "k": 12,
+          "n": 15
+        },
+        "finger_mae_pct": {
+          "mean": 3.5919,
+          "std": 4.768,
+          "ci95_low": 0.9512,
+          "ci95_high": 6.2326,
+          "n": 15
+        },
+        "wrist_mae_deg": {
+          "mean": 4.6751,
+          "std": 4.3113,
+          "ci95_low": 2.2873,
+          "ci95_high": 7.0628,
+          "n": 15
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 1.5495,
+            "std": 1.1987,
+            "ci95_low": 0.8857,
+            "ci95_high": 2.2134,
+            "n": 15
+          },
+          "index_pct": {
+            "mean": 0.9479,
+            "std": 1.0222,
+            "ci95_low": 0.3818,
+            "ci95_high": 1.514,
+            "n": 15
+          },
+          "middle_pct": {
+            "mean": 7.0682,
+            "std": 21.0644,
+            "ci95_low": -4.598,
+            "ci95_high": 18.7344,
+            "n": 15
+          },
+          "ring_pct": {
+            "mean": 3.4983,
+            "std": 4.4648,
+            "ci95_low": 1.0255,
+            "ci95_high": 5.9711,
+            "n": 15
+          },
+          "pinky_pct": {
+            "mean": 4.8953,
+            "std": 5.3137,
+            "ci95_low": 1.9524,
+            "ci95_high": 7.8383,
+            "n": 15
+          },
+          "wrist_deg": {
+            "mean": 4.6751,
+            "std": 4.3113,
+            "ci95_low": 2.2873,
+            "ci95_high": 7.0628,
+            "n": 15
+          }
+        },
+        "invalid_rates": {
+          "overall_invalid_rate_pct": 6.67,
+          "action_invalid_rate_pct": 6.67,
+          "kana_invalid_rate_pct": 0.0,
+          "short_token_rate_pct": 6.67,
+          "bad_token_rate_pct": 6.67
+        },
+        "latency_sec": {
+          "mean": 2.2374,
+          "std": 0.0316,
+          "ci95_low": 2.22,
+          "ci95_high": 2.2549,
+          "n": 15
+        }
+      },
+      "valid_only": {
+        "num_valid_kana": 15,
+        "num_valid_action": 14,
+        "num_valid_both": 14,
+        "character_accuracy": {
+          "pct": 93.33,
+          "ci95_low_pct": 70.18,
+          "ci95_high_pct": 98.81,
+          "k": 14,
+          "n": 15
+        },
+        "macro_f1_pct": 93.14,
+        "action_token_accuracy_pct": {
+          "mean": 9.5236,
+          "std": 14.1928,
+          "ci95_low": 1.5844,
+          "ci95_high": 17.4627,
+          "n": 14
+        },
+        "exact_match_6axis": {
+          "pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 21.53,
+          "k": 0,
+          "n": 14
+        },
+        "tol10_finger": {
+          "pct": 64.29,
+          "ci95_low_pct": 38.76,
+          "ci95_high_pct": 83.66,
+          "k": 9,
+          "n": 14
+        },
+        "tol15_finger": {
+          "pct": 92.86,
+          "ci95_low_pct": 68.53,
+          "ci95_high_pct": 98.73,
+          "k": 13,
+          "n": 14
+        },
+        "tol10_wrist": {
+          "pct": 85.71,
+          "ci95_low_pct": 60.06,
+          "ci95_high_pct": 95.99,
+          "k": 12,
+          "n": 14
+        },
+        "tol15_wrist": {
+          "pct": 92.86,
+          "ci95_low_pct": 68.53,
+          "ci95_high_pct": 98.73,
+          "k": 13,
+          "n": 14
+        },
+        "tol10_all6": {
+          "pct": 57.14,
+          "ci95_low_pct": 32.59,
+          "ci95_high_pct": 78.62,
+          "k": 8,
+          "n": 14
+        },
+        "tol15_all6": {
+          "pct": 85.71,
+          "ci95_low_pct": 60.06,
+          "ci95_high_pct": 95.99,
+          "k": 12,
+          "n": 14
+        },
+        "finger_mae_pct": {
+          "mean": 3.5485,
+          "std": 4.9449,
+          "ci95_low": 0.7824,
+          "ci95_high": 6.3146,
+          "n": 14
+        },
+        "wrist_mae_deg": {
+          "mean": 4.7947,
+          "std": 4.4482,
+          "ci95_low": 2.3065,
+          "ci95_high": 7.2829,
+          "n": 14
+        },
+        "per_axis_mae": {
+          "thumb_pct": {
+            "mean": 1.2965,
+            "std": 0.7163,
+            "ci95_low": 0.8958,
+            "ci95_high": 1.6972,
+            "n": 14
+          },
+          "index_pct": {
+            "mean": 0.8844,
+            "std": 1.0296,
+            "ci95_low": 0.3084,
+            "ci95_high": 1.4603,
+            "n": 14
+          },
+          "middle_pct": {
+            "mean": 7.2827,
+            "std": 21.8425,
+            "ci95_low": -4.9355,
+            "ci95_high": 19.5009,
+            "n": 14
+          },
+          "ring_pct": {
+            "mean": 3.076,
+            "std": 4.3114,
+            "ci95_low": 0.6643,
+            "ci95_high": 5.4877,
+            "n": 14
+          },
+          "pinky_pct": {
+            "mean": 5.2029,
+            "std": 5.374,
+            "ci95_low": 2.1968,
+            "ci95_high": 8.209,
+            "n": 14
+          },
+          "wrist_deg": {
+            "mean": 4.7947,
+            "std": 4.4482,
+            "ci95_low": 2.3065,
+            "ci95_high": 7.2829,
+            "n": 14
+          }
+        }
+      }
+    },
+    "per_character": {
+      "あ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.43,
+        "finger_mae_valid_only_pct": 0.43,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "い": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.66,
+        "finger_mae_valid_only_pct": 0.66,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "う": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.41,
+        "finger_mae_valid_only_pct": 0.41,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "え": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 6.63,
+        "finger_mae_valid_only_pct": 6.63,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "お": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.16,
+        "finger_mae_valid_only_pct": 0.16,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "か": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 12.62,
+        "finger_mae_valid_only_pct": 12.62,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "き": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 7.0,
+        "finger_mae_valid_only_pct": 7.0,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "く": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.81,
+        "finger_mae_valid_only_pct": 0.81,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "け": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 4.3,
+        "finger_mae_valid_only_pct": 4.3,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "こ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 6.86,
+        "finger_mae_valid_only_pct": null,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 100.0
+      },
+      "さ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.53,
+        "finger_mae_valid_only_pct": 0.53,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "し": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.28,
+        "finger_mae_valid_only_pct": 0.28,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "す": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.9,
+        "finger_mae_valid_only_pct": 0.9,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "せ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.26,
+        "finger_mae_valid_only_pct": 0.26,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "そ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 2.2,
+        "finger_mae_valid_only_pct": 2.2,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "た": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.2,
+        "finger_mae_valid_only_pct": 0.2,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ち": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.66,
+        "finger_mae_valid_only_pct": 0.66,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "つ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 7.98,
+        "finger_mae_valid_only_pct": 7.98,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "て": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.16,
+        "finger_mae_valid_only_pct": 0.16,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "と": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.54,
+        "finger_mae_valid_only_pct": 0.54,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "な": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 0.0,
+        "finger_mae_overall_pct": 22.18,
+        "finger_mae_valid_only_pct": 22.18,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "に": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 2.97,
+        "finger_mae_valid_only_pct": 2.97,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ぬ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 11.05,
+        "finger_mae_valid_only_pct": 11.05,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ね": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.14,
+        "finger_mae_valid_only_pct": 0.14,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "の": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 66.7,
+        "finger_mae_overall_pct": 7.44,
+        "finger_mae_valid_only_pct": 7.44,
+        "wrist_mae_overall_deg": 5.72,
+        "invalid_rate_pct": 0.0
+      },
+      "は": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 4.91,
+        "finger_mae_valid_only_pct": 4.91,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ひ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.72,
+        "finger_mae_valid_only_pct": 0.72,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ふ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.23,
+        "finger_mae_valid_only_pct": 0.23,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "へ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.75,
+        "finger_mae_valid_only_pct": 0.75,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ほ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 13.35,
+        "finger_mae_valid_only_pct": 13.35,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ま": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.96,
+        "finger_mae_valid_only_pct": 0.96,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "み": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 13.37,
+        "finger_mae_valid_only_pct": 13.37,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "む": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.44,
+        "finger_mae_valid_only_pct": 0.44,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "め": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 33.63,
+        "finger_mae_valid_only_pct": 33.63,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "も": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 1.07,
+        "finger_mae_valid_only_pct": 1.07,
+        "wrist_mae_overall_deg": 1.32,
+        "invalid_rate_pct": 0.0
+      },
+      "や": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.36,
+        "finger_mae_valid_only_pct": 0.36,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ゆ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 1.15,
+        "finger_mae_valid_only_pct": 1.15,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "よ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 1.61,
+        "finger_mae_valid_only_pct": 1.61,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ら": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.45,
+        "finger_mae_valid_only_pct": 0.45,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "り": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 5.31,
+        "finger_mae_valid_only_pct": 5.31,
+        "wrist_mae_overall_deg": 6.5,
+        "invalid_rate_pct": 0.0
+      },
+      "る": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.15,
+        "finger_mae_valid_only_pct": 0.15,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "れ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.27,
+        "finger_mae_valid_only_pct": 0.27,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "ろ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 10.49,
+        "finger_mae_valid_only_pct": 10.49,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "わ": {
+        "n": 3,
+        "is_dynamic": false,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 3.82,
+        "finger_mae_valid_only_pct": 3.82,
+        "wrist_mae_overall_deg": 0.0,
+        "invalid_rate_pct": 0.0
+      },
+      "を": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 0.67,
+        "finger_mae_valid_only_pct": 0.67,
+        "wrist_mae_overall_deg": 1.86,
+        "invalid_rate_pct": 0.0
+      },
+      "ん": {
+        "n": 3,
+        "is_dynamic": true,
+        "character_accuracy_pct": 100.0,
+        "finger_mae_overall_pct": 3.48,
+        "finger_mae_valid_only_pct": 3.11,
+        "wrist_mae_overall_deg": 7.97,
+        "invalid_rate_pct": 33.3
+      }
+    },
+    "condition": "all",
+    "eval_mode": "sign_and_action",
+    "adapter_dir": "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+all+r16",
+    "stats_source_dir": "vla/weights/Qwen2.5-VL-3B-Instruct+uhand_jsl+all+r16",
+    "evaluation_protocol": "free_generation (model.generate, do_sample=False, no teacher forcing)"
+  }
+}

@@ -507,11 +507,20 @@ def main() -> None:
     axis_plot_entries: List[Tuple[str, Dict[str, Any]]] = []
 
     # --- 1. Rule-based (shot 非依存・学習不要の基準) ---
+    # 固定値ではなく、CSV読込＋幾何角度算出の実際の処理時間を1件ずつ計測する
+    rb_measured_actions: List[np.ndarray] = []
+    rb_latencies: List[float] = []
+    for r in test_rows:
+        t0 = time.perf_counter()
+        _, ra = extract_skeleton_feature(r["source_csv"])
+        rb_latencies.append(time.perf_counter() - t0)
+        rb_measured_actions.append(ra)
+
     rb_samples = _build_samples(
         test_rows,
         pred_kanas=[""] * len(test_rows),
-        pred_actions=rule_test_actions,
-        latencies=[0.001] * len(test_rows),
+        pred_actions=np.stack(rb_measured_actions, axis=0),
+        latencies=rb_latencies,
         kana_supported=False,
     )
     rb_eval = evaluate_sample_records(rb_samples)
@@ -526,13 +535,15 @@ def main() -> None:
             condition="shot-independent",
             input_modality="3D骨格CSV -> 幾何角度算出のみ（学習なし・文字認識なし）",
             eval_dict=rb_eval,
+            extra={"latency_scope": "CSV load + active-frame extraction + geometric finger/wrist angle calculation (excludes MediaPipe inference)"},
         )
     )
     axis_plot_entries.append(("Rule-based", rb_eval))
     print(
         f"[Rule-based] finger_mae={rb_eval['overall']['finger_mae_pct']['mean']:.2f}%pt | "
         f"wrist_mae={rb_eval['overall']['wrist_mae_deg']['mean']:.2f}° | "
-        f"tol10_all6={rb_eval['overall']['tol10_all6']['pct']:.1f}%"
+        f"tol10_all6={rb_eval['overall']['tol10_all6']['pct']:.1f}% | "
+        f"latency={rb_eval['overall']['latency_sec']['mean']*1000:.2f}ms (measured)"
     )
 
     # ImageNet Pretrained ResNet18 の利用可否を事前確認
