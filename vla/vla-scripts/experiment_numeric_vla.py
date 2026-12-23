@@ -417,6 +417,16 @@ def run_ablation(args: argparse.Namespace) -> None:
             labels[:, :prompt_len] = -100
 
             fwd_kwargs = {k: v for k, v in base_inputs.items() if k not in ("input_ids", "attention_mask")}
+            # transformers 5.x の Qwen2.5-VL は mm_token_type_ids を返すため、
+            # 回答トークン (ans_ids) を末尾に結合した長さに合わせて 0 (text token) でパディングする
+            if "mm_token_type_ids" in fwd_kwargs and isinstance(fwd_kwargs["mm_token_type_ids"], torch.Tensor):
+                mm_t = fwd_kwargs["mm_token_type_ids"]
+                pad_len = int(full_ids.shape[1] - mm_t.shape[1])
+                if pad_len > 0:
+                    zeros = torch.zeros((mm_t.shape[0], pad_len), dtype=mm_t.dtype, device=mm_t.device)
+                    fwd_kwargs["mm_token_type_ids"] = torch.cat([mm_t, zeros], dim=1)
+                elif pad_len < 0:
+                    fwd_kwargs["mm_token_type_ids"] = mm_t[:, : full_ids.shape[1]]
             out = model(input_ids=full_ids, attention_mask=full_mask, labels=labels, **fwd_kwargs)
             loss = out.loss / args.grad_accumulation_steps
             loss.backward()
